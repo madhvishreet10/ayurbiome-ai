@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AyurBiom Advisor — Full-Corpus IMPPAT 3.0 Ayurvedic Skincare Intelligence</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ivory: #FAF8F4;
+      --ivory-deep: #F2EDE4;
+      --forest: #1B3B2B;
+      --forest-mid: #27523C;
+      --gold: #B58D3D;
+      --gold-soft: #F6EFE0;
+      --ink: #1E2420;
+      --muted: #5A655E;
+      --border: #E5DFD3;
+    }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: var(--ivory); color: var(--ink); overflow-x: hidden; }
+    .font-serif-display { font-family: 'Cormorant Garamond', Georgia, serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+    .bg-ivory { background-color: var(--ivory); }
+    .bg-ivory-deep { background-color: var(--ivory-deep); }
+    .bg-forest { background-color: var(--forest); }
+    .bg-forest-mid { background-color: var(--forest-mid); }
+    .text-forest { color: var(--forest); }
+    .text-gold { color: var(--gold); }
+    .bg-gold-soft { background-color: var(--gold-soft); }
+    .border-botanical { border-color: var(--border); }
+    .card { background:#FFFFFF; border:1px solid var(--border); border-radius:1rem; box-shadow: 0 2px 8px rgba(27,59,43,0.04); }
+    .badge-human { background:#E7F5EE; color:#155E3B; border:1px solid #B7E1CC; }
+    .badge-db { background:#EEF2F0; color:#2E4B3B; border:1px solid #D3DED8; }
+    .badge-ayur { background:#F6EFE0; color:#7A5A19; border:1px solid #E5D1A4; }
+    .badge-warn { background:#FEF3E2; color:#92530E; border:1px solid #F6D5A1; }
+    .badge-danger { background:#FDECEC; color:#9B1C1C; border:1px solid #F8C4C4; }
+    .subtab.active { border-bottom: 2px solid var(--forest); color: var(--forest); font-weight: 600; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 bg-forest text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-[#C9A452]/15 border border-[#C9A452]/50 flex items-center justify-center text-[#E0C078] shrink-0">
+          <i data-lucide="leaf" class="w-4 h-4"></i>
+        </div>
+        <div class="truncate">
+          <div class="font-serif-display text-xl sm:text-2xl font-bold tracking-wide leading-none">AyurBiom <span class="text-[#D7B872] font-normal">Advisor</span></div>
+          <div class="text-[10px] uppercase tracking-[0.16em] text-[#C6D1CA] hidden sm:block">Full-Corpus IMPPAT 3.0 Ayurvedic Skincare Intelligence</div>
+        </div>
+      </div>
+      <nav class="flex items-center gap-1 sm:gap-2" id="topNav">
+        <button type="button" data-page="advisor" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-[#C9A452]/20 text-[#F6EFE0] border border-[#C9A452]/40 transition">Skincare Advisor</button>
+        <button type="button" data-page="library" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-[#D6DDD8] hover:bg-white/10 transition">All 4,155 Plants</button>
+        <button type="button" data-page="safety" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-[#D6DDD8] hover:bg-white/10 transition">Safety &amp; Limits</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="mainContainer" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6"></main>
+
+  <footer class="border-t border-botanical bg-ivory-deep/60 py-5 px-4 text-center text-xs text-[#5A655E]">
+    <div class="max-w-5xl mx-auto space-y-1">
+      <div class="font-medium text-forest">AyurBiom Labs · Live Full-Corpus Engine over All 4,155 Plants, 1,031 Skin-Linked Phytochemicals, 972 Bioactivity Measurements &amp; 541 API Monographs</div>
+      <div>Educational skincare intelligence only — not medical diagnosis or treatment. IMPPAT 3.0 contains 0 human cosmetic clinical trials; consult a dermatologist for persistent acne, eczema, pigmentation disorders, or suspected allergies.</div>
+    </div>
+  </footer>
+
+  <script id="advisor-data" type="application/json">__ADVISOR_DATA_JSON__</script>
+
+  <script>
+    let DB = null;
+    let PLANTS = []; // Hydrated lightweight view over all 4,155 plants
+    let PLANT_BY_ID = {};
+
+    // Known toxic / prohibited botanicals excluded from consumer skincare recommendations
+    const TOXIC_EXCLUDE = new Set([
+      'Nerium oleander', 'Abrus precatorius', 'Datura stramonium', 'Datura metel',
+      'Strychnos nux-vomica', 'Aconitum ferox', 'Aconitum napellus', 'Semecarpus anacardium',
+      'Calotropis procera', 'Calotropis gigantea', 'Thevetia peruviana', 'Cascabela thevetia',
+      'Gloriosa superba', 'Atropa belladonna', 'Hyoscyamus niger', 'Croton tiglium',
+      'Jatropha curcas', 'Euphorbia tirucalli', 'Digitalis purpurea', 'Colchicum autumnale'
+    ]);
+
+    // Curated cosmetic formulation notes for flagship botanicals; all other 4,100+ plants receive honest evidence-bounded guidance
+    const FORMULATION_NOTES = {
+      'Glycyrrhiza glabra': { common: 'Licorice, Mulethi', prep: 'Standardized root extract (glabridin or dipotassium glycyrrhizate) is preferable to raw root powder.', formats: ['Soothing Serum', 'Gel-Cream', 'Barrier Emulsion'], stability: 'Glabridin is lipophilic and oxidation-sensitive; dipotassium glycyrrhizate is water-soluble.', safety: 'Generally well tolerated; patch test first. Limited pregnancy topical data for concentrated extracts.' },
+      'Centella asiatica': { common: 'Gotu Kola, Indian Pennywort', prep: 'Purified triterpenoid extract (madecassoside/asiaticoside) is preferable to raw leaf paste.', formats: ['Barrier Recovery Cream', 'Calming Gel-Serum'], stability: 'Triterpene saponins exceed 500 Da and need well-formulated emulsions.', safety: 'Occasional contact allergy reported; patch test on reactive skin.' },
+      'Curcuma longa': { common: 'Turmeric, Haldi', prep: 'Standardized, decolorized cosmetic extract (tetrahydrocurcuminoids) is preferable to raw kitchen turmeric.', formats: ['Wash-Off Cleanser', 'Airless Antioxidant Serum'], stability: 'Curcumin is photolabile, stains skin, and is a known PAINS compound in cell-free assays.', safety: 'Avoid raw turmeric paste on irritated skin—staining and contact dermatitis are common.' },
+      'Azadirachta indica': { common: 'Neem', prep: 'Cosmetic-grade standardized leaf extract in a rinse-off cleanser is preferable to undiluted neem seed oil.', formats: ['Purifying Gel Cleanser', 'Scalp Wash'], stability: 'Limonoid/polyphenol ratios vary widely; no human acne RCT in IMPPAT.', safety: 'Do not apply neat neem oil or raw poultices to broken/inflamed skin. Avoid unregulated exposure in pregnancy.' },
+      'Phyllanthus emblica': { common: 'Amla, Indian Gooseberry', prep: 'Standardized pH-buffered fruit extract in airless packaging is preferable to fresh acidic juice.', formats: ['Airless Antioxidant Serum', 'Brightening Emulsion', 'Scalp Tonic'], stability: 'Hydrolyzable tannins oxidize and darken in light/air.', safety: 'Acidic extracts may sting compromised skin; pair with daily broad-spectrum SPF.' },
+      'Woodfordia fruticosa': { common: 'Fire Flame Bush, Dhataki', prep: 'Standardized cosmetic flower extract is preferable to raw dried flowers.', formats: ['Firming Emulsion', 'Antioxidant Cream'], stability: 'Ursolic acid is poorly water-soluble and requires lipid carriers/solubilizers.', safety: 'Limited modern dermal sensitization data; patch test required.' },
+      'Camellia sinensis': { common: 'Green Tea', prep: 'Standardized catechin/EGCG extract in opaque airless packaging is preferable to brewed tea compresses.', formats: ['Oil-Control Gel Serum', 'Calming Essence'], stability: 'Catechins oxidize rapidly at neutral/alkaline pH or in UV light.', safety: 'Generally well tolerated topically; not in API.' },
+      'Aloe vera': { common: 'Aloe Vera, Ghritkumari', prep: 'Decolorized, aloin/anthraquinone-free inner leaf gel extract is preferable to raw leaf latex.', formats: ['Hydrating Gel', 'Barrier Cream'], stability: 'Primary hydrating polysaccharides (acemannan) are macromolecules outside IMPPAT small-molecule IC50 screens.', safety: 'Ensure raw yellow latex (aloin) is removed; patch test on reactive skin.' },
+      'Rosmarinus officinalis': { common: 'Rosemary', prep: 'Essential-oil-depleted rosmarinic/carnosic acid extract is preferable to neat rosemary essential oil.', formats: ['EO-Free Antioxidant Serum', 'Diluted Scalp Tonic'], stability: 'Rosmarinic acid & methyl rosmarinate show human MMP1/2/9 IC50s in vitro, but clinical wrinkle proof is absent in IMPPAT.', safety: 'Never apply undiluted rosemary essential oil (camphor/1,8-cineole irritation risk).' },
+      'Ocimum tenuiflorum': { common: 'Holy Basil, Tulsi', prep: 'Low-eugenol aqueous-glycolic leaf extract is preferable to Tulsi essential oil.', formats: ['Balancing Cleanser', 'Antioxidant Emulsion'], stability: 'Chemotype variability is high; concentration unknown in IMPPAT.', safety: 'Avoid Tulsi essential oil on skin—high eugenol (regulated fragrance allergen).' },
+      'Punica granatum': { common: 'Pomegranate', prep: 'Standardized fruit polyphenol extract or refined cold-pressed seed oil is preferable to raw peel powders.', formats: ['Antioxidant Cream', 'Nourishing Facial Oil'], stability: 'Ellagitannins (>500 Da) have limited passive skin diffusion.', safety: 'Generally mild in finished cosmetics; rare fruit allergy possible.' },
+      'Rubia cordifolia': { common: 'Indian Madder, Manjistha', prep: 'Standardized purified cosmetic root extract is preferable to staining raw root powder.', formats: ['Targeted Tone Serum', 'Wash-Off Mask'], stability: 'Anthraquinone safety requires cosmetic-grade purification and vetting.', safety: 'Avoid raw powders on sensitive skin; avoid during pregnancy due to limited safety data.' },
+      'Eclipta prostrata': { common: 'Bhringraj, False Daisy', prep: 'Standardized leaf/whole-plant extract in a lightweight scalp tonic is preferable to heavy unrefined oils on oily scalps.', formats: ['Lightweight Scalp Serum', 'Soothing Scalp Wash'], stability: 'Zero human hair-regrowth clinical trials exist in IMPPAT 3.0.', safety: 'Consult a dermatologist for sudden, patchy, or scarring hair loss.' }
+    };
+
+    const TEST_QUERIES = [
+      { id: 'q1', label: 'Oily & acne-prone', text: 'I have oily, acne-prone skin.', skinType: 'Oily' },
+      { id: 'q2', label: 'Dry & sensitive', text: 'I have dry, sensitive skin.', skinType: 'Dry' },
+      { id: 'q3', label: 'Post-acne marks & uneven tone', text: 'I have post-acne marks and uneven skin tone.', skinType: 'Combination' },
+      { id: 'q4', label: 'Premature skin ageing', text: 'I want to understand botanical ingredients relevant to premature skin ageing.', skinType: 'Normal' },
+      { id: 'q5', label: 'Redness, irritation & what to avoid', text: 'I have redness and irritation. Which plants have relevant evidence, and what should I avoid?', skinType: 'Sensitive' }
+    ];
+
+    const CONCERN_PROFILES = {
+      acne: {
+        title: 'Oily & Acne-Prone Skin',
+        mechanisms: 'Excess sebum production (modulated in part by cutaneous androgen signaling via AR and 5-alpha-reductase SRD5A1/2), follicular hyperkeratinization, Cutibacterium acnes colonization, and localized inflammatory cascades (COX-2 / PTGS2, 5-LOX / ALOX5, NF-κB / NFKB1).',
+        targets: ['AR', 'SRD5A1', 'PTGS2', 'ALOX5', 'NFKB1', 'NFE2L2'],
+        tuKeywords: ['acne', 'anti-inflammatory', 'astringent', 'skin diseases', 'inflammation'],
+        routine: {
+          general: [
+            'Use a gentle, pH-balanced non-comedogenic gel cleanser twice daily (avoid raw herbal pastes or harsh scrubs).',
+            'Moisturize with an oil-free, non-comedogenic gel-cream to prevent rebound barrier dehydration.',
+            'Apply broad-spectrum SPF 30+ daily—UV worsens post-blemish inflammation and dark marks.'
+          ],
+          botanical: [
+            'Prefer professionally formulated rinse-off cleansers or lightweight serums with standardized extracts rather than undiluted oils (e.g., neat neem or tulsi essential oil).'
+          ],
+          dermatologist: 'See a dermatologist for painful, cystic/nodular, or scarring acne—clinically proven medical treatments (retinoids, benzoyl peroxide, azelaic acid) are not replaced by botanical extracts.'
+        },
+        products: [
+          { name: 'Oil-Balance Standardized EGCG Gel-Serum', format: 'Airless Gel Serum', plant: 'Camellia sinensis', check: 'Opaque/airless packaging, pH ~4.5–5.5, fragrance-free.' },
+          { name: 'Clarifying Standardized Neem & Licorice Cleanser', format: 'Rinse-Off Cleanser', plant: 'Azadirachta indica', check: 'Mild surfactants + standardized leaf/root extract (no raw neem oil).' },
+          { name: 'Calming Dipotassium Glycyrrhizate Barrier Fluid', format: 'Lightweight Emulsion', plant: 'Glycyrrhiza glabra', check: 'Non-comedogenic base; fragrance-free for reactive skin.' }
+        ]
+      },
+      dry_sensitive: {
+        title: 'Dry, Dehydrated & Sensitive Skin',
+        mechanisms: 'Stratum corneum lipid depletion and elevated transepidermal water loss (TEWL), impaired epidermal differentiation (PPAR-gamma / PPARG lipid-barrier signaling), neurogenic reactivity, and inflammatory signaling (PTGS2, NFKB1, ALOX5).',
+        targets: ['PPARG', 'PTGS2', 'NFKB1', 'ALOX5', 'NFE2L2'],
+        tuKeywords: ['emollient', 'wound healing', 'pruritus', 'eczema', 'anti-inflammatory', 'skin diseases'],
+        routine: {
+          general: [
+            'Cleanse with a lukewarm, soap-free cream or micellar cleanser.',
+            'Apply a fragrance-free barrier moisturizer with proven humectants (glycerin) and barrier lipids (ceramides, squalane) on damp skin.',
+            'Use a gentle mineral or fragrance-free broad-spectrum sunscreen every morning.'
+          ],
+          botanical: [
+            'Choose purified, standardized extracts (e.g., madecassoside from Centella asiatica or aloin-free Aloe vera) in fragrance-free barrier creams; patch test 48–72 hours first.'
+          ],
+          dermatologist: 'Consult a dermatologist if dryness involves cracking, weeping, severe itching, or persistent plaques (possible atopic dermatitis/eczema).'
+        },
+        products: [
+          { name: 'Purified Madecassoside Barrier Recovery Cream', format: 'Rich Barrier Cream', plant: 'Centella asiatica', check: 'Fragrance-free, paired with ceramides/glycerin.' },
+          { name: 'Decolorized Aloin-Free Aloe Hydrating Gel-Cream', format: 'Soothing Gel-Cream', plant: 'Aloe vera', check: 'Anthraquinone/aloin-free inner leaf extract, properly preserved.' },
+          { name: 'Refined Moringa Lipid Barrier Serum', format: 'Barrier Facial Oil', plant: 'Moringa oleifera', check: 'Refined cosmetic-grade seed oil, fragrance-free.' }
+        ]
+      },
+      post_acne: {
+        title: 'Post-Acne Marks, Uneven Skin Tone & Hyperpigmentation',
+        mechanisms: 'Post-inflammatory hyperpigmentation (PIH) driven by residual inflammatory cytokines (PTGS2, NFKB1), oxidative stress (NFE2L2), and upregulated melanogenesis via human Tyrosinase (TYR, UniProt P14679). Critical filter: mushroom tyrosinase (Agaricus bisporus) is strictly excluded from human efficacy reasoning.',
+        targets: ['TYR', 'PTGS2', 'NFE2L2', 'NFKB1'],
+        tuKeywords: ['vitiligo', 'antioxidant', 'wound healing', 'skin diseases', 'anti-inflammatory'],
+        routine: {
+          general: [
+            'Daily broad-spectrum SPF 30–50+ (ideally tinted/iron-oxide for visible light) is the highest-impact step for fading uneven tone.',
+            'Avoid picking blemishes or harsh physical scrubs that trigger rebound PIH.'
+          ],
+          botanical: [
+            'Standardized Licorice (Glycyrrhiza glabra) or buffered Amla (Phyllanthus emblica) serums can complement daily SPF, though 0 human cosmetic clinical trials exist in IMPPAT 3.0.'
+          ],
+          dermatologist: 'See a dermatologist for stubborn melasma, changing pigmented lesions, or deep acne scarring—prescription topicals have established clinical efficacy.'
+        },
+        products: [
+          { name: 'Standardized Glabridin Tone-Evening Serum', format: 'Opaque Airless Serum', plant: 'Glycyrrhiza glabra', check: 'Standardized root extract in UV-protected packaging.' },
+          { name: 'Buffered Amalaki Antioxidant Brightening Emulsion', format: 'Daytime Emulsion', plant: 'Phyllanthus emblica', check: 'pH-balanced to prevent stinging; pair with SPF.' },
+          { name: 'Decolorized Tetrahydrocurcuminoid Spot Serum', format: 'Targeted Serum', plant: 'Curcuma longa', check: 'Non-staining standardized derivative; patch test first.' }
+        ]
+      },
+      ageing: {
+        title: 'Premature Skin Ageing & Photoaging (ECM Biology)',
+        mechanisms: 'UV- and oxidative-stress-induced upregulation of matrix metalloproteinases (MMP1 interstitial collagenase, MMP2, MMP9) and neutrophil elastase (ELANE), which degrade dermal collagen I/III and elastin fibers, alongside redox defense pathways (NFE2L2/Nrf2 and SIRT1).',
+        targets: ['MMP1', 'MMP2', 'MMP9', 'ELANE', 'NFE2L2', 'SIRT1'],
+        tuKeywords: ['antioxidant', 'wound healing', 'skin diseases'],
+        routine: {
+          general: [
+            'Daily broad-spectrum sunscreen (SPF 30+) prevents ~80% of extrinsic photoaging—no botanical replaces photoprotection.',
+            'Pair nightly barrier hydration with clinically established actives if tolerated.'
+          ],
+          botanical: [
+            'Ursolic acid (ELANE 416 nM BindingDB), Rosmarinic acid, and Isoliquiritigenin show human ECM-enzyme IC50s in vitro, but polyphenol MMP hits carry PAINS/zinc-chelation caveats and require professionally stabilized delivery.'
+          ],
+          dermatologist: 'Consult a dermatologist for actinic keratoses, suspicious sun spots, or prescription photoaging protocols.'
+        },
+        products: [
+          { name: 'Encapsulated Ursolic Acid & Dhataki Firming Emulsion', format: 'Lipid Emulsion', plant: 'Woodfordia fruticosa', check: 'Lipid carrier/solubilizer required for lipophilic ursolic acid.' },
+          { name: 'EO-Free Rosmarinic Acid Antioxidant Serum', format: 'Airless Serum', plant: 'Rosmarinus officinalis', check: 'Confirm essential-oil-depleted extract to avoid camphor/cineole irritation.' },
+          { name: 'Standardized EGCG & Amalaki Daytime Defense Fluid', format: 'Antioxidant Fluid', plant: 'Camellia sinensis', check: 'Airless opaque bottle; layer under sunscreen.' }
+        ]
+      },
+      redness: {
+        title: 'Redness, Reactivity & Skin Irritation (+ What to Avoid)',
+        mechanisms: 'Cutaneous neurogenic inflammation, barrier disruption, and elevated eicosanoid/cytokine signaling mediated by COX-2 (PTGS2), 5-LOX (ALOX5), NF-κB (NFKB1), and neutrophil elastase (ELANE).',
+        targets: ['PTGS2', 'ALOX5', 'NFKB1', 'ELANE', 'PPARG'],
+        tuKeywords: ['anti-inflammatory', 'inflammation', 'pruritus', 'antipruritic', 'eczema', 'burn', 'emollient'],
+        routine: {
+          general: [
+            'Simplify to 3 steps: ultra-gentle fragrance-free cleanser, plain barrier cream, and gentle mineral sunscreen.',
+            'Pause exfoliating acids, retinoids, scrubs, and fragranced products until stinging subsides.'
+          ],
+          botanical: [
+            'Reintroduce at most one fragrance-free standardized calming botanical at a time after a 48–72 hour patch test; strictly avoid neat essential oils, raw kitchen pastes, and prohibited toxic plants.'
+          ],
+          dermatologist: 'Seek prompt dermatological care for persistent facial flushing/pustules (possible rosacea), scaly plaques (eczema/psoriasis), swelling, or acute allergic contact dermatitis.'
+        },
+        products: [
+          { name: 'Fragrance-Free Dipotassium Glycyrrhizate Calming Gel', format: 'Soothing Gel', plant: 'Glycyrrhiza glabra', check: 'Minimal INCI list; zero essential oils or alcohol.' },
+          { name: 'Purified Centella Barrier Recovery Balm', format: 'Barrier Balm', plant: 'Centella asiatica', check: 'Patch test 48–72 hours before facial use.' },
+          { name: 'Aloin-Free Aloe & Ceramide Soothing Lotion', format: 'Calming Lotion', plant: 'Aloe vera', check: 'Decolorized inner-leaf extract, fragrance-free.' }
+        ]
+      },
+      scalp: {
+        title: 'Scalp Comfort & Hair-Related Concerns',
+        mechanisms: 'Follicular androgen metabolism (SRD5A1, SRD5A2, AR), perifollicular micro-inflammation (PTGS2, ALOX5, NFKB1), and oxidative stress (NFE2L2). Note: IMPPAT 3.0 contains zero human clinical hair-regrowth trials.',
+        targets: ['SRD5A1', 'SRD5A2', 'AR', 'PTGS2', 'NFE2L2'],
+        tuKeywords: ['alopecia', 'pruritus', 'anti-inflammatory', 'antioxidant'],
+        routine: {
+          general: [
+            'Maintain regular gentle scalp cleansing to prevent sebum buildup and irritation.',
+            'Avoid tight hairstyles, excessive heat, and applying undiluted essential oils directly to the scalp.'
+          ],
+          botanical: [
+            'API-documented scalp botanicals (e.g., Eclipta prostrata, Phyllanthus emblica) are traditional adjuncts—not clinical proof of hair regrowth.'
+          ],
+          dermatologist: 'Consult a dermatologist for sudden shedding, patchy hair loss, scalp crusting/pain, or progressive thinning.'
+        },
+        products: [
+          { name: 'Lightweight Bhringaraja & Amalaki Scalp Tonic', format: 'Water-Based Scalp Tonic', plant: 'Eclipta prostrata', check: 'Non-greasy vehicle; avoid heavy occlusive oils on dandruff-prone scalps.' },
+          { name: 'Standardized Rosemary & Neem Clarifying Scalp Wash', format: 'Rinse-Off Shampoo', plant: 'Rosmarinus officinalis', check: 'Properly formulated rinse-off dilution; never neat rosemary oil.' }
+        ]
+      }
+    };
+
+    const STATE = {
+      page: 'advisor',
+      queryText: TEST_QUERIES[0].text,
+      skinType: 'Oily',
+      routine: 'Minimal (Cleanser + Moisturizer)',
+      outcome: 'Calming & Balanced Skin',
+      sensitivities: { fragrance: false, botanicalAllergy: false, pregnancy: false, compromised: false },
+      activeConcernKey: 'acne',
+      advisorApiOnly: false,
+      advisorHumanBioOnly: true,
+      advisorLimit: 8,
+      cardTabs: {},
+      libSearch: '',
+      libFilter: 'all',
+      libPage: 1
+    };
+
+    function esc(s) {
+      if (s === null || s === undefined) return '';
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function fmtNum(n) { return Number(n || 0).toLocaleString('en-US'); }
+
+    function classifyConcern(text) {
+      const t = (text || '').toLowerCase();
+      if (/(redness|irritat|flush|rosacea|sting|avoid|burn|rash)/.test(t)) return 'redness';
+      if (/(age|aging|ageing|wrinkle|fine line|photoag|collagen|elastic|firm)/.test(t)) return 'ageing';
+      if (/(post-acne|mark|pigment|uneven|dark spot|melasma|tone|dull|bright)/.test(t)) return 'post_acne';
+      if (/(scalp|hair|dandruff|alopecia|follicle)/.test(t)) return 'scalp';
+      if (/(dry|dehydrat|flak|sensitive|barrier|tight)/.test(t)) return 'dry_sensitive';
+      if (/(oil|acne|pimple|blemish|sebum|breakout|comedon|pore)/.test(t)) return 'acne';
+      return 'redness';
+    }
+
+    // Dynamic full-corpus evaluation for ANY of the 4,155 plants against a concern's target set
+    function evaluatePlantForConcern(p, targetSet, tuKeywords) {
+      let humanExactCount = 0;
+      let nonHumanCount = 0;
+      let nonHumanTyrCount = 0;
+      const matchedDbGenes = new Set();
+      const matchedBioRows = [];
+      const matchedCompounds = [];
+
+      for (let i = 0; i < p.cIdxs.length; i++) {
+        const c = DB.comps[p.cIdxs[i]]; // [ik, phyid, name, mw, db_genes, bio_indices]
+        let compMatched = false;
+        for (const g of c[4]) {
+          if (targetSet.has(g)) { matchedDbGenes.add(g); compMatched = true; }
+        }
+        for (const bIdx of c[5]) {
+          const b = DB.bio[bIdx]; // [gene, org, ep, raw, cens, molar, nm, src, uniprot]
+          if (b[0] === 'TYR_NONHUM') {
+            nonHumanTyrCount++;
+            continue;
+          }
+          if (targetSet.has(b[0])) {
+            compMatched = true;
+            if (b[1] === 'Homo sapiens' && b[4] === 0 && b[5] === 1) humanExactCount++;
+            else if (b[1] !== 'Homo sapiens') nonHumanCount++;
+            if (matchedBioRows.length < 12) {
+              matchedBioRows.push({
+                ik: c[0], phyid: c[1], comp: c[2], mw: c[3],
+                gene: b[0], org: b[1], ep: b[2], raw: b[3],
+                cens: b[4] === 1, molar: b[5] === 1, nm: b[6], src: b[7], up: b[8]
+              });
+            }
+          }
+        }
+        if (compMatched && matchedCompounds.length < 8) matchedCompounds.push(c[2]);
+      }
+
+      let tuMatches = 0;
+      for (const u of p.skinUses) {
+        const ul = u.toLowerCase();
+        if (tuKeywords.some(k => ul.includes(k))) tuMatches++;
+      }
+
+      // Sort priority strictly by evidence hierarchy (NEVER displayed as an arbitrary efficacy score!)
+      const sortKey = (humanExactCount > 0 ? 1000 : 0)
+        + Math.min(humanExactCount, 25) * 15
+        + matchedDbGenes.size * 20
+        + (p.apis.length > 0 ? 40 : 0)
+        + tuMatches * 10
+        + (FORMULATION_NOTES[p.name] ? 35 : 0);
+
+      return {
+        plant: p,
+        humanExactCount,
+        nonHumanCount,
+        nonHumanTyrCount,
+        dbGenes: [...matchedDbGenes],
+        bioRows: matchedBioRows,
+        compounds: matchedCompounds,
+        tuMatches,
+        sortKey
+      };
+    }
+
+    function getGuidanceForPlant(p) {
+      if (FORMULATION_NOTES[p.name]) return FORMULATION_NOTES[p.name];
+      if (p.toxic) {
+        return {
+          common: 'Prohibited / High-Toxicity Botanical',
+          prep: 'DO NOT USE IN COSMETICS. Excluded due to known systemic or severe dermal toxicity.',
+          formats: ['Prohibited — Do Not Formulate'],
+          stability: 'Not applicable.',
+          safety: 'STRICTLY EXCLUDED: Known toxic botanical. Never apply to skin.'
+        };
+      }
+      return {
+        common: 'Indian Medicinal Plant (Full common names pending Plant_Information_IMPPAT.tsv)',
+        prep: 'If evaluated for cosmetic R&D, use a chemically standardized, safety-vetted cosmetic extract rather than raw plant powder, juices, or unrefined essential oils.',
+        formats: ['Requires Cosmetic Formulation R&D (Standardized Extract Only)'],
+        stability: 'No topical concentration, stability, or dermal permeation data exist for this plant in IMPPAT 3.0.',
+        safety: 'Limited modern dermatological sensitization and pregnancy safety data in IMPPAT 3.0. Do not apply raw plant material to skin; professional safety assessment (e.g., CPSR/patch testing) is required.'
+      };
+    }
+
+    function renderAdvisor(el) {
+      const profile = CONCERN_PROFILES[STATE.activeConcernKey];
+      const targetSet = new Set(profile.targets);
+
+      // Live full-corpus scan across ALL 4,155 plants!
+      const allEvaluated = [];
+      let excludedToxicMatched = 0;
+      for (let i = 0; i < PLANTS.length; i++) {
+        const p = PLANTS[i];
+        const ev = evaluatePlantForConcern(p, targetSet, profile.tuKeywords);
+        if (ev.humanExactCount === 0 && ev.dbGenes.length === 0 && ev.tuMatches === 0) continue;
+        if (p.toxic) { excludedToxicMatched++; continue; }
+        if (STATE.advisorApiOnly && p.apis.length === 0) continue;
+        if (STATE.advisorHumanBioOnly && ev.humanExactCount === 0) continue;
+        allEvaluated.push(ev);
+      }
+      allEvaluated.sort((a, b) => b.sortKey - a.sortKey || a.plant.name.localeCompare(b.plant.name));
+      const shown = allEvaluated.slice(0, STATE.advisorLimit);
+
+      el.innerHTML = `
+        <!-- Consultation Input Studio -->
+        <section class="card p-5 sm:p-7 space-y-5">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-3 border-b border-botanical pb-4">
+            <div>
+              <div class="text-xs uppercase tracking-[0.18em] text-gold font-semibold">Live Full-Corpus IMPPAT 3.0 Consultation Engine</div>
+              <h1 class="font-serif-display text-3xl sm:text-4xl font-bold text-forest mt-1">Ayurvedic Botanical Skincare Advisor</h1>
+              <p class="text-sm text-[#5A655E] mt-1 max-w-2xl">Dynamically scans <strong>all ${fmtNum(DB.stats.plants)} Indian medicinal plants</strong>, <strong>${fmtNum(DB.stats.skin_comps)} skin-linked phytochemicals</strong>, <strong>${fmtNum(DB.stats.bio_meas)} quantitative bioactivity measurements</strong>, and <strong>${fmtNum(DB.stats.apis)} ISBN-cited API monographs</strong> in real time.</p>
+            </div>
+            <span class="badge-human text-[11px] font-medium px-3 py-1 rounded-full shrink-0 self-start md:self-auto">4,155 Plants Indexed Live</span>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[#5A655E]">5 Required Test Queries (1-Click Consultation)</div>
+            <div class="flex flex-wrap gap-2">
+              ${TEST_QUERIES.map(tq => `
+                <button type="button" data-testq="${esc(tq.id)}" class="px-3 py-1.5 rounded-full text-xs font-medium border transition ${STATE.queryText === tq.text ? 'bg-forest text-white border-[#1B3B2B]' : 'bg-ivory text-forest border-botanical hover:border-[#B58D3D]'}">${esc(tq.label)}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <form id="consultForm" class="space-y-4">
+            <div>
+              <label for="concernInput" class="block text-xs font-semibold text-forest mb-1.5">Describe Your Skin Concern</label>
+              <textarea id="concernInput" rows="2" placeholder="Describe oily/acne-prone, dry/sensitive, post-acne marks, premature ageing, redness/irritation, or scalp concerns..." class="w-full px-4 py-3 text-sm bg-ivory border border-botanical rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1B3B2B]/20 focus:border-[#1B3B2B]">${esc(STATE.queryText)}</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label class="block text-[#5A655E] font-medium mb-1">Skin Type</label>
+                <select id="skinTypeSel" class="w-full px-3 py-2 rounded-lg bg-ivory border border-botanical text-forest">
+                  ${['Oily','Dry','Combination','Normal','Sensitive'].map(st => `<option value="${st}" ${STATE.skinType === st ? 'selected' : ''}>${st}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[#5A655E] font-medium mb-1">Current Skincare Routine</label>
+                <select id="routineSel" class="w-full px-3 py-2 rounded-lg bg-ivory border border-botanical text-forest">
+                  ${['Minimal (Cleanser + Moisturizer)','Using Retinoids / Exfoliating Acids','Prescription Dermatological Care','No Routine Yet'].map(rt => `<option value="${rt}" ${STATE.routine === rt ? 'selected' : ''}>${rt}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[#5A655E] font-medium mb-1">Desired Outcome</label>
+                <select id="outcomeSel" class="w-full px-3 py-2 rounded-lg bg-ivory border border-botanical text-forest">
+                  ${['Calming & Balanced Skin','Clearer-Looking Oil Control','More Even-Looking Tone','Healthy Ageing Support','Scalp Comfort'].map(oc => `<option value="${oc}" ${STATE.outcome === oc ? 'selected' : ''}>${oc}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-3 text-xs">
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-ivory border border-botanical cursor-pointer"><input type="checkbox" id="sensFrag" ${STATE.sensitivities.fragrance ? 'checked' : ''} /><span>Fragrance / Essential Oil Sensitivity</span></label>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-ivory border border-botanical cursor-pointer"><input type="checkbox" id="sensAllergy" ${STATE.sensitivities.botanicalAllergy ? 'checked' : ''} /><span>Known Plant / Pollen Allergies</span></label>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-ivory border border-botanical cursor-pointer"><input type="checkbox" id="sensPreg" ${STATE.sensitivities.pregnancy ? 'checked' : ''} /><span>Pregnancy / Breastfeeding</span></label>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-ivory border border-botanical cursor-pointer"><input type="checkbox" id="sensBarrier" ${STATE.sensitivities.compromised ? 'checked' : ''} /><span>Active Burning / Compromised Barrier</span></label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-forest text-white text-sm font-semibold hover:bg-forest-mid transition inline-flex items-center gap-2 shadow-sm">
+                <i data-lucide="sparkles" class="w-4 h-4 text-[#E0C078]"></i> Scan All 4,155 Plants &amp; Recommend
+              </button>
+              <span class="text-[11px] text-[#5A655E]">Plant &rarr; Phytochemical &rarr; Target &rarr; Bioactivity &rarr; Mechanism</span>
+            </div>
+          </form>
+        </section>
+
+        <!-- 1. YOUR SKIN CONCERN -->
+        <section class="card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="text-xs uppercase tracking-wider text-gold font-semibold">1. Your Skin Concern &amp; Biological Mechanisms</div>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-forest mt-0.5">${esc(profile.title)}</h2>
+            </div>
+            <span class="text-xs px-3 py-1 rounded-full bg-ivory-deep text-forest font-medium self-start sm:self-auto">Matched ${fmtNum(allEvaluated.length)} safe plants (${excludedToxicMatched} toxic excluded)</span>
+          </div>
+          <p class="text-sm text-[#2F3833] leading-relaxed">${esc(profile.mechanisms)}</p>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-semibold text-[#5A655E] mr-1">Targets Queried Across 4,155 Plants:</span>
+            ${profile.targets.map(g => `<span class="font-mono-code text-xs px-2 py-0.5 rounded bg-ivory-deep text-forest border border-botanical">${esc(g)}</span>`).join('')}
+          </div>
+          ${(STATE.sensitivities.pregnancy || STATE.sensitivities.botanicalAllergy || STATE.sensitivities.fragrance || STATE.sensitivities.compromised) ? `
+            <div class="p-3.5 rounded-xl bg-red-50/70 border border-red-200 text-xs text-red-900 space-y-1">
+              <div class="font-semibold">Personalized Safety Flags Active</div>
+              ${STATE.sensitivities.pregnancy ? '<div><strong>Pregnancy / Breastfeeding:</strong> Topical safety data for concentrated botanical extracts are absent in IMPPAT 3.0. Consult your OB-GYN or dermatologist before using active botanicals.</div>' : ''}
+              ${STATE.sensitivities.fragrance ? '<div><strong>Fragrance / Essential Oil Sensitivity:</strong> Strictly avoid neat essential oils (Tulsi, Rosemary, Sandalwood) and choose EO-free standardized extracts.</div>' : ''}
+              ${STATE.sensitivities.botanicalAllergy ? '<div><strong>Plant Allergy History:</strong> Perform a 48–72 hour inner-forearm patch test before facial application.</div>' : ''}
+              ${STATE.sensitivities.compromised ? '<div><strong>Compromised Barrier:</strong> Pause active botanicals until burning resolves; stick to plain barrier repair or consult a dermatologist.</div>' : ''}
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- 2. DYNAMICALLY RANKED CANDIDATES FROM FULL 4,155-PLANT CORPUS -->
+        <section class="space-y-4">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+            <div>
+              <div class="text-xs uppercase tracking-wider text-gold font-semibold">2. Ranked Botanical Candidates (Full IMPPAT 3.0 Corpus)</div>
+              <h2 class="font-serif-display text-2xl sm:text-3xl font-bold text-forest mt-0.5">Showing ${shown.length} of ${fmtNum(allEvaluated.length)} Matching Plants</h2>
+            </div>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-botanical cursor-pointer">
+                <input type="checkbox" id="advHumanCheck" ${STATE.advisorHumanBioOnly ? 'checked' : ''} />
+                <span>Require Human In-Vitro Bioactivity</span>
+              </label>
+              <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-botanical cursor-pointer">
+                <input type="checkbox" id="advApiCheck" ${STATE.advisorApiOnly ? 'checked' : ''} />
+                <span>Require API Monograph (ISBN)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            ${shown.length === 0 ? '<div class="card p-8 text-center text-sm text-[#5A655E]">No plants match both strict filters. Uncheck one filter above to widen the corpus scan.</div>'
+              : shown.map((ev, idx) => renderCandidateCard(ev, idx + 1)).join('')}
+          </div>
+
+          ${shown.length < allEvaluated.length ? `
+            <div class="text-center pt-2">
+              <button type="button" id="loadMoreAdvBtn" class="px-5 py-2.5 rounded-xl bg-white border border-botanical hover:border-[#1B3B2B] text-forest text-xs font-semibold transition">
+                Load More Matching Plants (${shown.length} / ${fmtNum(allEvaluated.length)})
+              </button>
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- WHAT TO AVOID / TOXIC EXCLUSION GATE -->
+        <section class="card p-5 sm:p-6 border-red-200 bg-red-50/25 space-y-3">
+          <div class="flex items-center gap-2">
+            <i data-lucide="alert-octagon" class="w-5 h-5 text-red-700"></i>
+            <h2 class="font-serif-display text-2xl font-bold text-red-900">What to Avoid &amp; Automatic Toxicity Filter</h2>
+          </div>
+          <p class="text-xs text-red-900/90">Our engine automatically blocked <strong>${excludedToxicMatched} toxic/prohibited plants</strong> that matched molecular targets in IMPPAT 3.0 (such as <em>Nerium oleander</em>, <em>Datura</em> spp., <em>Abrus precatorius</em>, and <em>Semecarpus anacardium</em>). Also avoid unpurified phototoxic Babchi oil, undiluted essential oils, raw kitchen turmeric/neem pastes, and mushroom tyrosinase (<em>Agaricus bisporus</em>) claims.</p>
+        </section>
+
+        <!-- 3. COMPARISON TABLE (TOP 6 SHOWN CANDIDATES) -->
+        ${shown.length ? `
+          <section class="card p-5 sm:p-6 space-y-3">
+            <div>
+              <div class="text-xs uppercase tracking-wider text-gold font-semibold">3. Candidate Comparison (No Arbitrary Numerical Efficacy Score)</div>
+              <h2 class="font-serif-display text-2xl font-bold text-forest mt-0.5">Top ${Math.min(shown.length, 6)} Candidates Side-by-Side</h2>
+            </div>
+            <div class="overflow-x-auto border border-botanical rounded-xl">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-ivory-deep text-[#4A554E] border-b border-botanical">
+                  <tr>
+                    <th class="px-3.5 py-2.5 font-semibold">Plant</th>
+                    <th class="px-3.5 py-2.5 font-semibold">Concern Targets Matched</th>
+                    <th class="px-3.5 py-2.5 font-semibold">Human vs. Non-Human Evidence</th>
+                    <th class="px-3.5 py-2.5 font-semibold">Ayurvedic Docs</th>
+                    <th class="px-3.5 py-2.5 font-semibold">Formulation Readiness</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#EFECE5]">
+                  ${shown.slice(0, 6).map(ev => {
+                    const g = getGuidanceForPlant(ev.plant);
+                    return `
+                      <tr>
+                        <td class="px-3.5 py-2.5"><div class="font-semibold text-forest italic">${esc(ev.plant.name)}</div><div class="font-mono-code text-[10px] text-[#6B766F]">${esc(ev.plant.id)}</div></td>
+                        <td class="px-3.5 py-2.5">${ev.dbGenes.map(x => `<span class="font-mono-code text-[10px] px-1.5 py-0.5 rounded bg-ivory-deep mr-1">${esc(x)}</span>`).join('') || 'TherapeuticUse only'}</td>
+                        <td class="px-3.5 py-2.5"><strong>${ev.humanExactCount}</strong> human exact molar · ${ev.nonHumanCount} non-human<div class="text-[10px] text-[#5A655E]">0 cosmetic RCTs in IMPPAT</div></td>
+                        <td class="px-3.5 py-2.5">${ev.plant.apis.length ? `<span class="badge-ayur px-2 py-0.5 rounded text-[10px]">${ev.plant.apis.length} API (${esc(ev.plant.apis[0][0])})</span>` : '<span class="badge-db px-2 py-0.5 rounded text-[10px]">None in API</span>'}</td>
+                        <td class="px-3.5 py-2.5 text-[#4A554E]">${esc(g.formats[0])}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        ` : ''}
+
+        <!-- 4. SUGGESTED SKINCARE APPROACH -->
+        <section class="card p-5 sm:p-6 space-y-4">
+          <h2 class="font-serif-display text-2xl font-bold text-forest">4. Suggested Cautious Skincare Approach</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <div class="p-4 rounded-xl bg-ivory border border-botanical space-y-2">
+              <div class="font-semibold text-forest text-sm">General Evidence-Based Skincare Foundation</div>
+              <ul class="list-disc pl-4 space-y-1.5 text-[#37413B]">${profile.routine.general.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+            </div>
+            <div class="p-4 rounded-xl bg-gold-soft/50 border border-[#E2CDA0] space-y-2">
+              <div class="font-semibold text-[#5C4212] text-sm">Botanical Adjuncts &amp; Formulation Caution</div>
+              <ul class="list-disc pl-4 space-y-1.5 text-[#4C3B15]">${profile.routine.botanical.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+            </div>
+          </div>
+          <div class="p-3.5 rounded-xl bg-ivory-deep border border-botanical text-xs text-forest"><strong>When to See a Dermatologist:</strong> ${esc(profile.routine.dermatologist)}</div>
+        </section>
+
+        <!-- 5. PRODUCT DISCOVERY -->
+        <section class="card p-5 sm:p-6 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <h2 class="font-serif-display text-2xl font-bold text-forest">5. Professionally Formulated Product Discovery</h2>
+            <span class="badge-warn text-[10px] px-2.5 py-1 rounded-full">Containing a plant with lab evidence &ne; clinical proof</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${profile.products.map(pr => `
+              <div class="p-4 rounded-xl border border-botanical bg-ivory/60 space-y-2">
+                <div class="flex items-center justify-between gap-2"><span class="badge-db text-[10px] px-2 py-0.5 rounded">${esc(pr.format)}</span><span class="text-[10px] italic text-gold font-medium">${esc(pr.plant)}</span></div>
+                <div class="font-serif-display text-lg font-bold text-forest">${esc(pr.name)}</div>
+                <div class="text-xs text-[#4A554E]"><strong>INCI Vetting Checklist:</strong> ${esc(pr.check)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+
+      el.querySelectorAll('[data-testq]').forEach(btn => btn.addEventListener('click', () => {
+        const tq = TEST_QUERIES.find(x => x.id === btn.dataset.testq);
+        if (!tq) return;
+        STATE.queryText = tq.text;
+        STATE.skinType = tq.skinType;
+        STATE.activeConcernKey = classifyConcern(tq.text);
+        STATE.advisorLimit = 8;
+        renderPage();
+      }));
+      document.getElementById('consultForm').addEventListener('submit', e => {
+        e.preventDefault();
+        STATE.queryText = document.getElementById('concernInput').value.trim() || TEST_QUERIES[0].text;
+        STATE.skinType = document.getElementById('skinTypeSel').value;
+        STATE.routine = document.getElementById('routineSel').value;
+        STATE.outcome = document.getElementById('outcomeSel').value;
+        STATE.sensitivities = {
+          fragrance: document.getElementById('sensFrag').checked,
+          botanicalAllergy: document.getElementById('sensAllergy').checked,
+          pregnancy: document.getElementById('sensPreg').checked,
+          compromised: document.getElementById('sensBarrier').checked
+        };
+        STATE.activeConcernKey = classifyConcern(STATE.queryText);
+        STATE.advisorLimit = 8;
+        renderPage();
+      });
+      document.getElementById('advHumanCheck').addEventListener('change', e => { STATE.advisorHumanBioOnly = e.target.checked; STATE.advisorLimit = 8; renderPage(); });
+      document.getElementById('advApiCheck').addEventListener('change', e => { STATE.advisorApiOnly = e.target.checked; STATE.advisorLimit = 8; renderPage(); });
+      const moreBtn = document.getElementById('loadMoreAdvBtn');
+      if (moreBtn) moreBtn.addEventListener('click', () => { STATE.advisorLimit += 10; renderPage(); });
+      el.querySelectorAll('[data-ctab]').forEach(btn => btn.addEventListener('click', () => {
+        const [pid, tab] = btn.dataset.ctab.split('|');
+        STATE.cardTabs[pid] = tab;
+        renderPage();
+      }));
+    }
+
+    function renderCandidateCard(ev, rank) {
+      const p = ev.plant;
+      const g = getGuidanceForPlant(p);
+      const activeTab = STATE.cardTabs[p.id] || 'why';
+      const tabs = [['identity','A. Identity'],['why','B. Why This Plant?'],['ayurveda','C. Ayurvedic Docs'],['evidence','D. Modern Evidence'],['application','E. Safe Application']];
+
+      let body = '';
+      if (activeTab === 'identity') {
+        body = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-lg bg-ivory border border-botanical">
+              <div class="text-[#5A655E]">Botanical &amp; Ayurvedic Identity</div>
+              <div class="font-semibold text-forest italic mt-0.5">${esc(p.name)}</div>
+              <div class="text-[#4A554E] mt-0.5">${esc(g.common)}${p.apis.length ? ' · API: ' + esc(p.apis[0][1]) : ''}</div>
+            </div>
+            <div class="p-3 rounded-lg bg-ivory border border-botanical">
+              <div class="text-[#5A655E]">IMPPAT ID &amp; Corpus Counts</div>
+              <div class="font-mono-code text-forest font-medium mt-0.5">${esc(p.id)}</div>
+              <div class="text-[#6B766F] mt-0.5">${fmtNum(p.totalPhytos)} total phytochemicals · ${p.missPartPct}% missing Plant_part</div>
+            </div>
+            <div class="sm:col-span-2 p-3 rounded-lg bg-ivory border border-botanical">
+              <div class="text-[#5A655E] mb-1">Verified Plant Parts</div>
+              <div class="flex flex-wrap gap-1.5">${p.parts.length ? p.parts.map(pt => `<span class="px-2 py-0.5 rounded bg-ivory-deep text-forest">${esc(pt)}</span>`).join('') : '<span class="italic text-[#6B766F]">All links UNSPECIFIED in IMPPAT</span>'}</div>
+            </div>
+          </div>`;
+      } else if (activeTab === 'why') {
+        body = `
+          <div class="space-y-3 text-xs">
+            <p class="text-[#2F3833] leading-relaxed">Matched dynamically from the 4,155-plant IMPPAT 3.0 corpus via <strong>${ev.dbGenes.length}</strong> concern-relevant molecular targets (${ev.dbGenes.join(', ') || 'traditional skin uses'}) and <strong>${ev.humanExactCount}</strong> uncensored human molar in-vitro bioactivity measurements.</p>
+            <div>
+              <div class="text-[#5A655E] font-semibold mb-1">Identified Skin-Linked Phytochemicals (Concentration Unknown in IMPPAT):</div>
+              <div class="flex flex-wrap gap-1.5">${ev.compounds.length ? ev.compounds.map(c => `<span class="px-2.5 py-1 rounded-md bg-ivory-deep text-forest font-medium">${esc(c)}</span>`).join('') : '<span class="text-[#6B766F]">Linked via traditional therapeutic uses only.</span>'}</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-ivory border border-botanical text-[11px] text-[#5A655E]"><strong>Epistemic Boundary:</strong> Gene associations (<code class="font-mono-code">DB_ASSOC</code>) do not prove inhibition/activation directionality or whole-plant clinical efficacy.</div>
+          </div>`;
+      } else if (activeTab === 'ayurveda') {
+        body = `
+          <div class="space-y-2.5 text-xs">
+            ${p.apis.length ? p.apis.map(a => `
+              <div class="p-3 rounded-lg bg-gold-soft/50 border border-[#E2CDA0] space-y-1">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                  <span class="font-semibold text-forest">API Monograph ${esc(a[0])} — ${esc(a[1])}</span>
+                  <span class="badge-ayur font-mono-code text-[10px] px-2 py-0.5 rounded">${esc(a[4] || 'API')}</span>
+                </div>
+                <div class="text-[#4C3B15]"><strong>Part:</strong> ${esc(a[2] || 'Not specified')} · <strong>Indications:</strong> ${esc((a[3] || 'Not specified').split('|').join(', '))}</div>
+              </div>
+            `).join('') : `<div class="p-3 rounded-lg bg-ivory border border-botanical text-[#5A655E]">No single-herb API monograph exists for <em>${esc(p.name)}</em> in IMPPAT 3.0.</div>`}
+            <div class="text-[11px] text-[#5A655E]"><strong>AFI Polyherbal Formulations:</strong> Present in <strong>${p.afiCnt}</strong> AFI formulations. <strong>Skin Uses (IMPPAT TherapeuticUse):</strong> ${esc(p.skinUses.join(', ') || 'None recorded')}. Classical Samhita verses are not fabricated.</div>
+          </div>`;
+      } else if (activeTab === 'evidence') {
+        body = `
+          <div class="space-y-3 text-xs">
+            <div class="p-2.5 rounded-lg bg-ivory border border-botanical text-[11px] text-[#4A554E]"><strong>Isolated In-Vitro Evidence Only:</strong> NPASS / BindingDB records below lack assay protocol descriptions and primary PMIDs in IMPPAT 3.0. <strong>Human cosmetic clinical trials: 0.</strong></div>
+            ${ev.nonHumanTyrCount > 0 ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>Non-Human Tyrosinase Filtered Out:</strong> ${ev.nonHumanTyrCount} mushroom/animal tyrosinase measurements linked to compounds in this plant were excluded from human brightening evidence.</div>` : ''}
+            ${ev.bioRows.length === 0 ? `<div class="p-3 rounded-lg bg-ivory text-[#5A655E]">No quantitative bioactivity measurements for these skin targets exist in IMPPAT 3.0 for <em>${esc(p.name)}</em>.</div>` : `
+              <div class="overflow-x-auto border border-botanical rounded-lg max-h-60">
+                <table class="w-full text-left text-[11px]">
+                  <thead class="bg-ivory-deep text-[#4A554E] border-b border-botanical">
+                    <tr><th class="px-2.5 py-2">Compound (PHYID)</th><th class="px-2.5 py-2">Target (UniProt)</th><th class="px-2.5 py-2">Organism</th><th class="px-2.5 py-2">Endpoint &amp; Raw Value</th><th class="px-2.5 py-2">Source</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#EFECE5]">
+                    ${ev.bioRows.map(b => `
+                      <tr>
+                        <td class="px-2.5 py-1.5"><div class="font-medium text-forest">${esc(b.comp)}</div><div class="font-mono-code text-[10px] text-[#6B766F]">${esc(b.phyid)} · ${b.mw ? b.mw + ' Da' : 'MW N/A'}</div></td>
+                        <td class="px-2.5 py-1.5 font-mono-code">${esc(b.gene)} <span class="text-[#6B766F]">(${esc(b.up || 'Complex')})</span></td>
+                        <td class="px-2.5 py-1.5"><span class="${b.org === 'Homo sapiens' ? 'badge-human' : 'badge-warn'} px-1.5 py-0.5 rounded text-[10px]">${esc(b.org)}</span></td>
+                        <td class="px-2.5 py-1.5 font-mono-code">${esc(b.ep)} ${esc(b.raw)}${b.cens ? '<span class="badge-danger text-[9px] px-1 rounded ml-1">CENS</span>' : ''}${!b.molar ? '<span class="badge-warn text-[9px] px-1 rounded ml-1">NON-MOLAR</span>' : ''}</td>
+                        <td class="px-2.5 py-1.5 text-[#5A655E]">${esc(b.src)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>`}
+          </div>`;
+      } else {
+        body = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-lg bg-ivory border border-botanical space-y-1.5">
+              <div class="font-semibold text-forest">Preparation &amp; Cosmetic Formats</div>
+              <p class="text-[#37413B]">${esc(g.prep)}</p>
+              <div class="flex flex-wrap gap-1 pt-1">${g.formats.map(f => `<span class="badge-db text-[10px] px-2 py-0.5 rounded">${esc(f)}</span>`).join('')}</div>
+            </div>
+            <div class="p-3 rounded-lg bg-ivory border border-botanical space-y-1.5">
+              <div class="font-semibold text-forest">Stability, Unknowns &amp; Safety</div>
+              <p class="text-[#37413B]"><strong>Unknowns/Stability:</strong> ${esc(g.stability)}</p>
+              <p class="text-[#92530E]"><strong>Safety:</strong> ${esc(g.safety)}</p>
+            </div>
+          </div>`;
+      }
+
+      return `
+        <article class="card overflow-hidden ${p.toxic ? 'border-red-300' : ''}">
+          <div class="p-4 sm:p-5 border-b border-botanical flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-ivory/40">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full ${p.toxic ? 'bg-red-700' : 'bg-forest'} text-white text-xs font-bold flex items-center justify-center shrink-0">${rank}</span>
+              <div>
+                <h3 class="font-serif-display text-2xl font-bold ${p.toxic ? 'text-red-900' : 'text-forest'} italic leading-tight">${esc(p.name)}</h3>
+                <div class="text-xs text-[#5A655E]">${esc(p.id)} · ${fmtNum(p.totalPhytos)} phytochemicals${p.apis.length ? ' · API: ' + esc(p.apis[0][1]) : ''}</div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[10px]">
+              ${p.toxic ? '<span class="badge-danger px-2 py-0.5 rounded font-semibold">PROHIBITED TOXIC</span>' : ''}
+              <span class="badge-human px-2 py-0.5 rounded font-medium">${ev.humanExactCount} Human In-Vitro</span>
+              ${p.apis.length ? `<span class="badge-ayur px-2 py-0.5 rounded font-medium">API (${p.apis.length})</span>` : `<span class="badge-db px-2 py-0.5 rounded">No API</span>`}
+              <span class="badge-db px-2 py-0.5 rounded">0 Clinical RCTs</span>
+            </div>
+          </div>
+          <div class="px-4 sm:px-5 border-b border-botanical flex gap-4 overflow-x-auto text-xs bg-white">
+            ${tabs.map(([k, lbl]) => `<button type="button" data-ctab="${esc(p.id)}|${k}" class="subtab py-2.5 whitespace-nowrap text-[#5A655E] hover:text-forest transition ${activeTab === k ? 'active' : ''}">${lbl}</button>`).join('')}
+          </div>
+          <div class="p-4 sm:p-5 bg-white">${body}</div>
+        </article>`;
+    }
+
+    // FULL 4,155-PLANT BROWSER & SEARCH LIBRARY
+    function renderLibrary(el) {
+      const q = STATE.libSearch.trim().toLowerCase();
+      const allTargets = new Set(Object.keys(DB.targets));
+      const filtered = PLANTS.filter(p => {
+        if (STATE.libFilter === 'api' && p.apis.length === 0) return false;
+        if (STATE.libFilter === 'skin_tu' && p.skinUses.length === 0) return false;
+        if (STATE.libFilter === 'bio' && p.cIdxs.length === 0) return false;
+        if (STATE.libFilter === 'toxic' && !p.toxic) return false;
+        if (!q) return true;
+        return p.name.toLowerCase().includes(q)
+          || p.id.toLowerCase().includes(q)
+          || p.apis.some(a => (a[1] || '').toLowerCase().includes(q) || (a[0] || '').toLowerCase().includes(q))
+          || p.skinUses.some(u => u.toLowerCase().includes(q));
+      });
+
+      const perPage = 15;
+      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (STATE.libPage > totalPages) STATE.libPage = 1;
+      const slice = filtered.slice((STATE.libPage - 1) * perPage, STATE.libPage * perPage);
+
+      el.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+          <div>
+            <div class="text-xs uppercase tracking-[0.18em] text-gold font-semibold">Complete IMPPAT 3.0 Botanical Corpus</div>
+            <h1 class="font-serif-display text-3xl font-bold text-forest mt-0.5">All ${fmtNum(PLANTS.length)} Medicinal Plants</h1>
+            <p class="text-xs text-[#5A655E] mt-1">Search every plant in your 7 uploaded TSV files by scientific name, IMPPAT ID, Sanskrit/API monograph name, or skin therapeutic use.</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            ${[['all','All ('+fmtNum(PLANTS.length)+')'],['bio','Skin-Target Linked'],['api','API Monograph (541)'],['skin_tu','Skin Therapeutic Use'],['toxic','Toxic Excluded']].map(([k,lbl]) => `
+              <button type="button" data-lfilt="${k}" class="px-3 py-1.5 rounded-lg font-medium border ${STATE.libFilter === k ? 'bg-forest text-white border-[#1B3B2B]' : 'bg-white text-forest border-botanical'}">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-[#6B766F] absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="libSearchInput" type="text" value="${esc(STATE.libSearch)}" placeholder="Search all 4,155 plants (e.g. Curcuma, Aloe, API000022, eczema)..." class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-botanical rounded-xl focus:outline-none focus:border-[#1B3B2B]" />
+          </div>
+          <div class="text-xs text-[#5A655E]">Showing ${fmtNum(filtered.length)} matching plants · Page ${STATE.libPage} of ${totalPages}</div>
+        </div>
+
+        <div class="space-y-4">
+          ${slice.length === 0 ? '<div class="card p-8 text-center text-sm text-[#5A655E]">No plants match your search.</div>'
+            : slice.map((p, i) => renderCandidateCard(evaluatePlantForConcern(p, allTargets, []), (STATE.libPage - 1) * perPage + i + 1)).join('')}
+        </div>
+
+        <div class="flex items-center justify-center gap-3 pt-2 text-xs">
+          <button type="button" id="libPrevBtn" ${STATE.libPage <= 1 ? 'disabled' : ''} class="px-4 py-2 rounded-lg bg-white border border-botanical text-forest disabled:opacity-40">Previous</button>
+          <span class="text-[#5A655E] font-medium">Page ${STATE.libPage} / ${totalPages}</span>
+          <button type="button" id="libNextBtn" ${STATE.libPage >= totalPages ? 'disabled' : ''} class="px-4 py-2 rounded-lg bg-white border border-botanical text-forest disabled:opacity-40">Next</button>
+        </div>
+      `;
+
+      const inp = document.getElementById('libSearchInput');
+      inp.addEventListener('input', e => {
+        STATE.libSearch = e.target.value;
+        STATE.libPage = 1;
+        renderLibrary(el);
+        const f = document.getElementById('libSearchInput');
+        if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+      });
+      el.querySelectorAll('[data-lfilt]').forEach(b => b.addEventListener('click', () => { STATE.libFilter = b.dataset.lfilt; STATE.libPage = 1; renderLibrary(el); }));
+      document.getElementById('libPrevBtn').addEventListener('click', () => { if (STATE.libPage > 1) { STATE.libPage--; renderLibrary(el); window.scrollTo({top:0,behavior:'smooth'}); } });
+      document.getElementById('libNextBtn').addEventListener('click', () => { if (STATE.libPage < totalPages) { STATE.libPage++; renderLibrary(el); window.scrollTo({top:0,behavior:'smooth'}); } });
+      el.querySelectorAll('[data-ctab]').forEach(b => b.addEventListener('click', () => {
+        const [pid, tab] = b.dataset.ctab.split('|');
+        STATE.cardTabs[pid] = tab;
+        renderLibrary(el);
+      }));
+    }
+
+    function renderSafety(el) {
+      el.innerHTML = `
+        <div class="space-y-5">
+          <div>
+            <div class="text-xs uppercase tracking-[0.18em] text-gold font-semibold">Scientific Integrity &amp; Consumer Protection</div>
+            <h1 class="font-serif-display text-3xl font-bold text-forest mt-0.5">Safety Rules &amp; Evidence Boundaries</h1>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
+            <div class="card p-5 space-y-2">
+              <h2 class="font-serif-display text-xl font-bold text-forest">1. Full-Corpus Transparency</h2>
+              <p class="text-[#37413B]">Every one of the <strong>4,155 plants</strong> in IMPPAT 3.0 is searchable here. When a plant has no API monograph, no human skin-target bioactivity, or missing <code class="font-mono-code">Plant_part</code> data, the app displays those gaps explicitly rather than inventing answers.</p>
+            </div>
+            <div class="card p-5 space-y-2">
+              <h2 class="font-serif-display text-xl font-bold text-forest">2. Mushroom Tyrosinase Excluded</h2>
+              <p class="text-[#37413B]">96 of 163 tyrosinase rows in IMPPAT 3.0 are mushroom (<em>Agaricus bisporus</em>). The recommendation engine excludes non-human tyrosinase from human skin-brightening evidence and flags it transparently.</p>
+            </div>
+            <div class="card p-5 space-y-2">
+              <h2 class="font-serif-display text-xl font-bold text-forest">3. Automatic Toxic Plant Exclusion Gate</h2>
+              <p class="text-[#37413B]">Known toxic or prohibited plants (including <em>Nerium oleander</em>, <em>Datura</em> spp., <em>Abrus precatorius</em>, <em>Strychnos nux-vomica</em>, and <em>Semecarpus anacardium</em>) are automatically excluded from consumer recommendations even when they share phytochemicals like Ursolic acid.</p>
+            </div>
+            <div class="card p-5 space-y-2">
+              <h2 class="font-serif-display text-xl font-bold text-forest">4. Medical &amp; Dermatological Escalation</h2>
+              <p class="text-[#37413B]">IMPPAT 3.0 contains <strong>0 human cosmetic clinical trials</strong>. Never rely on this tool to diagnose or cure acne, eczema, rosacea, melasma, or alopecia; consult a qualified dermatologist for persistent or severe conditions.</p>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderPage() {
+      const el = document.getElementById('mainContainer');
+      document.querySelectorAll('#topNav button').forEach(b => {
+        const isAct = b.dataset.page === STATE.page;
+        b.className = isAct
+          ? 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-[#C9A452]/20 text-[#F6EFE0] border border-[#C9A452]/40 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-[#D6DDD8] hover:bg-white/10 transition';
+      });
+      if (STATE.page === 'advisor') renderAdvisor(el);
+      else if (STATE.page === 'library') renderLibrary(el);
+      else if (STATE.page === 'safety') renderSafety(el);
+      lucide.createIcons();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      DB = JSON.parse(document.getElementById('advisor-data').textContent);
+      // Hydrate all 4,155 compact plant tuples into lightweight objects
+      PLANTS = DB.plants.map(t => {
+        const obj = {
+          id: t[0], name: t[1], totalPhytos: t[2], missPartPct: t[3],
+          parts: t[4], skinUses: t[5], cIdxs: t[6], apis: t[7], afiCnt: t[8],
+          toxic: TOXIC_EXCLUDE.has(t[1])
+        };
+        PLANT_BY_ID[obj.id] = obj;
+        return obj;
+      });
+      document.querySelectorAll('#topNav button').forEach(b => b.addEventListener('click', () => {
+        STATE.page = b.dataset.page;
+        renderPage();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }));
+      renderPage();
+    });
+  </script>
+</body>
+</html>
