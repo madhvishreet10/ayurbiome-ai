@@ -1,4 +1,3 @@
-
 name: Python Syntax Check
 
 on:
@@ -22,5 +21,6 @@ jobs:
         run: python -m py_compile build_imppat_db.py
         working-directory: source/backend
         
+
 
         
