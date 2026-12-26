@@ -312,7 +312,16 @@ def load_tsv(fname):
     uniprot_to_tid = {}
     name_to_tid = {}
     for hgnc, up, pat, org, basis, is_hum, scope in photoaging_crosswalk:
-        tid = hgnc_to_tid[hgnc]
+        if hgnc not in hgnc_to_tid:
+    cur.execute(
+        """INSERT INTO molecular_target
+           (hgnc_symbol, organism_norm)
+           VALUES (?, 'Homo sapiens')""",
+        (hgnc,)
+    )
+    hgnc_to_tid[hgnc] = cur.lastrowid
+
+tid = hgnc_to_tid[hgnc]
         cur.execute(
             """INSERT INTO target_identifier_crosswalk
                (target_id, uniprot_id, target_name_pattern, organism_norm, mapping_basis, is_human_ortholog, research_scope)
@@ -469,7 +478,7 @@ def load_tsv(fname):
                     form_ref_set.add(("SINGLE_API", fid, get_source_ref_id(r, "ISBN_API")))
 
     seen_poly = set()
-    poly_ing_batch = []
+  poly_ing_batch = []
     for row in poly_df.itertuples(index=False):
         fid = clean_val(row[0])
         if fid not in seen_poly:
