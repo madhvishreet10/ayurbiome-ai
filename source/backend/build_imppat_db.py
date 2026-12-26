@@ -133,6 +133,7 @@ def load_tsv(fname):
         quoting=csv.QUOTE_NONE,
     )
 
+  def main():
     if os.path.exists(DB_PATH):
         raise FileExistsError(
             f"Test database already exists: {DB_PATH}. "
