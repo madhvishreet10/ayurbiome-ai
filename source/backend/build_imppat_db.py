@@ -138,7 +138,7 @@ def load_tsv(fname):
         raise FileExistsError(
             f"Test database already exists: {DB_PATH}. "
             "Move or rename it before running again."
-        )def main():
+        )
 
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON;")
