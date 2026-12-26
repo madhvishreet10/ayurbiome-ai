@@ -17,13 +17,19 @@ import sqlite3
 from collections import defaultdict
 import pandas as pd
 
-DATA_DIR = "/working_dir/c_7569f9bba394112f/user_uploaded_files/ttl=63d/user_uploaded"
-OUT_DIR = "/working_dir/c_7569f9bba394112f/artifacts/file_generation/ttl=63d/output"
-SCHEMA_PATH = os.path.join(OUT_DIR, "schema.sql")
-DB_PATH = os.path.join(OUT_DIR, "imppat_botanical_science.sqlite")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 
 MISSING_TOKENS = {"", "na", "n/a", "nan", "none", "-", "not available", "null"}
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+DATA_DIR = BASE_DIR
+OUT_DIR = BASE_DIR
+
+SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
+
+# Separate test database. Never overwrite the original.
+DB_PATH = os.path.join(BASE_DIR, "imppat_botanical_science_test.sqlite")
 ATOMIC_WEIGHTS = {
     "H": 1.008, "C": 12.011, "N": 14.007, "O": 15.999, "F": 18.998,
     "P": 30.974, "S": 32.06, "Cl": 35.45, "Br": 79.904, "I": 126.904,
