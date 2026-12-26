@@ -19,4 +19,4 @@ jobs:
 
       - name: Check Python syntax
         run: python -m py_compile build_imppat_db.py
-        working-directory: Source/Backend
+        working-directory: Source/build_imppat_db/Backend
