@@ -1,26 +1,20 @@
-name: Python Syntax Check
 
-on:
-  push:
-  workflow_dispatch:
-
-jobs:
-  syntax-check:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Check Python syntax
-        run: python -m py_compile build_imppat_db.py
-        working-directory: source/backend
-        
+def load_tsv(fname):
+    return pd.read_csv(
+        os.path.join(DATA_DIR, fname),
+        sep="\t",
+        dtype=str,
+        keep_default_na=False,
+        quoting=csv.QUOTE_NONE,
+    )
 
 
-        
+def main():
+    if os.path.exists(DB_PATH):
+        raise FileExistsError(
+            f"Test database already exists: {DB_PATH}. "
+            "Move or rename it before running again."
+        )
+
+    conn = sqlite3.connect(DB_PATH)
+    
