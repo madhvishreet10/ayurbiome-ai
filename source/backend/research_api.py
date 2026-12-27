@@ -143,27 +143,76 @@ def graph_for_plant(db, query):
 
 def evidence_for(db, params):
     plant_id, target, inchikey = params.get("plant_id"), params.get("target"), params.get("inchikey")
-    where, args = [], []
-    if plant_id:
-        where.append("ppa.plant_id=?"); args.append(plant_id)
-    if target:
-        where.append("mt.hgnc_symbol=?"); args.append(target.upper())
-    if inchikey:
-        where.append("ipa.inchikey=?"); args.append(inchikey)
-    if not where:
+    if not (plant_id or target or inchikey):
         return []
-    return rows(db, """SELECT 'PLANT_COMPOUND' AS relation_type, p.scientific_name AS subject,
-        ce.standardised_name AS object, ec.evidence_code, ec.display_name AS evidence_label,
-        ppa.source_file AS source_name, ppa.reference_identifier_raw AS source_identifier,
-        ppa.literature_citation_known AS citation_known
-        FROM plant_phytochemical_association ppa
-        JOIN plant p ON p.plant_id=ppa.plant_id
-        JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=ppa.imppat_phyid
-        JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
-        JOIN evidence_category ec ON ec.evidence_code=ppa.evidence_code
-        LEFT JOIN phytochemical_target_association pta ON pta.imppat_phyid=ipa.imppat_phyid
-        LEFT JOIN molecular_target mt ON mt.target_id=pta.target_id
-        WHERE """ + " AND ".join(where) + " LIMIT 250", args)
+    base_where, base_args = [], []
+    if plant_id:
+        base_where.append("ppa.plant_id=?"); base_args.append(plant_id)
+    if inchikey:
+        base_where.append("ipa.inchikey=?"); base_args.append(inchikey)
+    records = []
+    if base_where:
+        records.extend(rows(db, """SELECT 'PLANT_COMPOUND' AS relation_type,
+            p.scientific_name AS subject, ce.standardised_name AS object,
+            ec.evidence_code, ec.display_name AS evidence_label,
+            ppa.source_file AS source_name, ppa.reference_identifier_raw AS source_identifier,
+            ppa.literature_citation_known AS citation_known
+            FROM plant_phytochemical_association ppa
+            JOIN plant p ON p.plant_id=ppa.plant_id
+            JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=ppa.imppat_phyid
+            JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
+            JOIN evidence_category ec ON ec.evidence_code=ppa.evidence_code
+            WHERE """ + " AND ".join(base_where) + " LIMIT 250", base_args))
+        target_where = list(base_where)
+        target_args = list(base_args)
+        if target:
+            target_where.append("mt.hgnc_symbol=?"); target_args.append(target.upper())
+        records.extend(rows(db, """SELECT 'PHYTOCHEMICAL_TARGET' AS relation_type,
+            ce.standardised_name AS subject, mt.hgnc_symbol AS object,
+            ec.evidence_code, ec.display_name AS evidence_label,
+            pta.source_databases_raw AS source_name, '' AS source_identifier,
+            0 AS citation_known
+            FROM plant_phytochemical_association ppa
+            JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=ppa.imppat_phyid
+            JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
+            JOIN phytochemical_target_association pta ON pta.imppat_phyid=ipa.imppat_phyid
+            JOIN molecular_target mt ON mt.target_id=pta.target_id
+            JOIN evidence_category ec ON ec.evidence_code=pta.evidence_code
+            WHERE """ + " AND ".join(target_where) + " LIMIT 250", target_args))
+        bio_where = list(base_where)
+        bio_args = list(base_args)
+        if target:
+            bio_where.append("mt.hgnc_symbol=?"); bio_args.append(target.upper())
+        records.extend(rows(db, """SELECT 'BIOACTIVITY_MEASUREMENT' AS relation_type,
+            ce.standardised_name AS subject,
+            COALESCE(mt.hgnc_symbol, br.target_name_raw) || ' · ' ||
+              COALESCE(bm.endpoint_type, 'measurement') || ' ' ||
+              COALESCE(bm.raw_value_string, 'unparsed') AS object,
+            ec.evidence_code, ec.display_name AS evidence_label,
+            br.source_raw AS source_name, br.uniprot_id_raw AS source_identifier,
+            0 AS citation_known, br.target_organism_norm AS organism,
+            bm.parse_status, bm.unit_raw
+            FROM plant_phytochemical_association ppa
+            JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=ppa.imppat_phyid
+            JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
+            JOIN bioactivity_record br ON br.imppat_phyid=ipa.imppat_phyid
+            LEFT JOIN molecular_target mt ON mt.target_id=br.mapped_target_id
+            LEFT JOIN bioactivity_measurement bm ON bm.bio_record_id=br.bio_record_id
+            JOIN evidence_category ec ON ec.evidence_code=br.evidence_code
+            WHERE """ + " AND ".join(bio_where) + " LIMIT 250", bio_args))
+    elif target:
+        records.extend(rows(db, """SELECT 'PHYTOCHEMICAL_TARGET' AS relation_type,
+            ce.standardised_name AS subject, mt.hgnc_symbol AS object,
+            ec.evidence_code, ec.display_name AS evidence_label,
+            pta.source_databases_raw AS source_name, '' AS source_identifier,
+            0 AS citation_known
+            FROM phytochemical_target_association pta
+            JOIN molecular_target mt ON mt.target_id=pta.target_id
+            JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=pta.imppat_phyid
+            JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
+            JOIN evidence_category ec ON ec.evidence_code=pta.evidence_code
+            WHERE mt.hgnc_symbol=? LIMIT 250""", (target.upper(),))
+    return records
 
 def gap_report(db):
     return {
