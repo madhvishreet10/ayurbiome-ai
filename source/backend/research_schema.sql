@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS target_mechanism_evidence (
   citation_text TEXT,
   source_url TEXT,
   curator_note TEXT NOT NULL,
+  CHECK(source_ref_id IS NOT NULL OR (citation_text IS NOT NULL AND source_url IS NOT NULL)),
   PRIMARY KEY(target_id, mechanism_id, evidence_code, citation_text)
 );
 
