@@ -92,13 +92,14 @@ def graph_for_plant(db, query):
         for item in t:
             item["inchikey"] = c["inchikey"]
             targets.append(item)
-            mechanisms.extend(rows(db, """SELECT bme.mechanism_id, bm.mechanism_name,
+            mechanism_rows = rows(db, """SELECT bme.target_id, bme.mechanism_id, bm.mechanism_name,
                 bm.description, bm.organism_scope, bme.evidence_code, ec.display_name AS evidence_label,
                 bme.citation_text, bme.source_url, bme.curator_note
                 FROM target_mechanism_evidence bme
                 JOIN biological_mechanism bm ON bm.mechanism_id=bme.mechanism_id
                 JOIN evidence_category ec ON ec.evidence_code=bme.evidence_code
-                WHERE bme.target_id=?""", (item["target_id"],)))
+                WHERE bme.target_id=?""", (item["target_id"],))
+            mechanisms.extend(mechanism_rows)
     bio = rows(db, """SELECT DISTINCT mt.hgnc_symbol, br.target_organism_norm, br.source_raw,
         br.evidence_code, ec.display_name AS evidence_label, bm.endpoint_type,
         bm.raw_value_string, bm.operator_norm, bm.unit_raw, bm.value_nm_standardized,
@@ -130,7 +131,7 @@ def graph_for_plant(db, query):
         mid = "mechanism:" + m["mechanism_id"]
         if not any(n["id"] == mid for n in nodes):
             nodes.append({"id": mid, "type": "mechanism", "label": m["mechanism_name"], "description": m["description"]})
-        edges.append({"from": "target:" + str(next((x["target_id"] for x in targets if x["hgnc_symbol"] in [n["label"] for n in nodes if n["id"].startswith("target:")]), 0)), "to": mid,
+        edges.append({"from": "target:" + str(m["target_id"]), "to": mid,
             "relation": "CURATED_MECHANISM_EVIDENCE", "evidence_code": m["evidence_code"],
             "citation": m["citation_text"], "source_url": m["source_url"]})
     return {"found": True, "plant": p, "nodes": nodes, "edges": edges, "bioactivity": bio,
@@ -243,9 +244,27 @@ class Handler(BaseHTTPRequestHandler):
             with connect() as db:
                 found = search_records(db, question, 8)
                 context = {"search":found, "gaps":gap_report(db)}
-                # Include a bounded number of target/bioactivity records for relevant plant matches.
-                if found["plants"]:
-                    context["plant_graphs"] = [graph_for_plant(db, p["plant_id"]) for p in found["plants"][:3]]
+                requested_plant = str(body.get("plant", "")).strip()
+                if requested_plant:
+                    context["selected_plant_graph"] = graph_for_plant(db, requested_plant)
+                else:
+                    matched = rows(db, """SELECT plant_id, scientific_name FROM plant
+                        WHERE instr(lower(?), lower(scientific_name)) > 0 LIMIT 3""", (question,))
+                    context["plant_graphs"] = [graph_for_plant(db, p["plant_id"]) for p in matched]
+                import re
+                symbols = set(re.findall(r"\b(?:MMP[0-9]+|ELANE|NFE2L2|COL1A1|TNF|IL6)\b", question.upper()))
+                if symbols:
+                    context["target_evidence"] = []
+                    for symbol in sorted(symbols):
+                        context["target_evidence"].extend(rows(db, """SELECT mt.hgnc_symbol, ce.standardised_name,
+                            pta.evidence_code, ec.display_name AS evidence_label, pta.source_databases_raw,
+                            pta.directionality_known
+                            FROM phytochemical_target_association pta
+                            JOIN molecular_target mt ON mt.target_id=pta.target_id
+                            JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=pta.imppat_phyid
+                            JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
+                            JOIN evidence_category ec ON ec.evidence_code=pta.evidence_code
+                            WHERE mt.hgnc_symbol=? LIMIT 30""", (symbol,)))
                 try:
                     answer = ask_gemini(question, context)
                 except RuntimeError as exc:
