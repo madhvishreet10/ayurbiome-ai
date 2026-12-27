@@ -40,6 +40,9 @@ jobs:
       - name: Build IMPPAT SQLite database
         run: python source/backend/build_imppat_db.py
 
+      - name: Smoke test research graph and evidence API
+        run: python source/backend/smoke_test_research_api.py
+
       - name: Upload validated SQLite database
         uses: actions/upload-artifact@v4
         with:
