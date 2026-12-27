@@ -211,7 +211,7 @@ def evidence_for(db, params):
             JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=pta.imppat_phyid
             JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
             JOIN evidence_category ec ON ec.evidence_code=pta.evidence_code
-            WHERE mt.hgnc_symbol=? LIMIT 250""", (target.upper(),))
+            WHERE mt.hgnc_symbol=? LIMIT 250""", (target.upper(),)))
     return records
 
 def gap_report(db):
