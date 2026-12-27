@@ -4,9 +4,8 @@ AyurBiom Labs — Zero-Dependency Local Server (Python 3 stdlib + SQLite3)
 Serves the AyurBiom Advisor web application (index.html) and full-corpus SQLite REST API.
 
 Usage:
-  1. python3 backend/build_imppat_db.py          # Build SQLite DB from the 7 IMPPAT 3.0 TSVs
-  2. python3 backend/export_advisor_corpus.py    # Rebuild index.html from SQLite DB
-  3. python3 backend/server.py                   # Start server at http://localhost:8000
+  1. python3 source/backend/build_imppat_db.py   # Build SQLite DB from the IMPPAT 3.0 TSVs
+  2. python3 source/backend/server.py            # Start local API at http://localhost:8000
 """
 
 import json
@@ -15,9 +14,10 @@ import sqlite3
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlparse, parse_qs
 
-ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DB_PATH = os.environ.get("IMPPAT_DB_PATH", os.path.join(ROOT_DIR, "backend", "imppat_botanical_science.sqlite"))
-INDEX_PATH = os.path.join(ROOT_DIR, "index.html")
+BACKEND_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(os.path.dirname(BACKEND_DIR))
+DB_PATH = os.environ.get("IMPPAT_DB_PATH", os.path.join(BACKEND_DIR, "imppat_botanical_science_test.sqlite"))
+INDEX_PATH = os.path.join(ROOT_DIR, "public", "index.html")
 PORT = int(os.environ.get("PORT", "8000"))
 
 def query_db(sql, params=()):
