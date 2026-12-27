@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AyurBiome Research Intelligence</title>
+<style>
+:root{--ivory:#faf8f4;--paper:#fff;--forest:#1b3b2b;--green:#27523c;--gold:#b58d3d;--ink:#1e2420;--muted:#647168;--line:#e5dfd3;--soft:#f2ede4;--red:#9b3434}
+*{box-sizing:border-box}body{margin:0;background:var(--ivory);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+header{background:var(--forest);color:#fff;padding:22px max(20px,calc((100vw - 1120px)/2));}
+.brand{font:700 30px Georgia,serif}.brand span{color:#d7b872;font-weight:400}.sub{color:#d2ddd5;font-size:12px;letter-spacing:.13em;text-transform:uppercase}
+main{max-width:1120px;margin:auto;padding:24px 18px 60px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:20px;margin:0 0 18px;box-shadow:0 3px 12px #1b3b2b08}
+h1,h2,h3{color:var(--forest);margin:0 0 12px}h1{font:700 30px Georgia,serif}h2{font:700 22px Georgia,serif}h3{font-size:16px}
+p{margin:5px 0 12px}.muted{color:var(--muted);font-size:13px}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+input,textarea,button{font:inherit;border-radius:9px}input,textarea{border:1px solid var(--line);padding:11px 12px;background:#fff;color:var(--ink);min-width:0}input:focus,textarea:focus{outline:2px solid #b58d3d55;border-color:var(--gold)}
+button{border:0;padding:10px 15px;background:var(--forest);color:#fff;font-weight:600;cursor:pointer}button.secondary{background:var(--soft);color:var(--forest);border:1px solid var(--line)}button:disabled{opacity:.55;cursor:wait}
+#api{flex:1;min-width:220px}#query{flex:1;min-width:220px}textarea{width:100%;min-height:100px;resize:vertical}
+.status{font-size:12px;padding:5px 9px;border-radius:99px;background:var(--soft);color:var(--muted)}.ok{background:#e8f4ec;color:#17623b}.bad{background:#fbeeee;color:var(--red)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.card{border:1px solid var(--line);border-radius:12px;padding:13px;background:#fff}.tag{display:inline-block;padding:3px 8px;border-radius:99px;background:#edf2ee;color:#315440;font-size:11px;margin:3px 4px 3px 0}.tag.warn{background:#fff3df;color:#865714}.tag.red{background:#fceeee;color:#963c3c}
+.result{padding:12px 0;border-bottom:1px solid var(--line)}.result:last-child{border:0}.result button{padding:7px 10px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--forest)}
+.scroll{overflow:auto}.notice{background:#fff8e9;border-left:3px solid var(--gold);padding:12px;border-radius:8px;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:600px){.panel{padding:15px}.brand{font-size:25px}header{padding:18px}.row button{width:100%}}
+</style>
+</head>
+<body>
+<header><div class="brand">AyurBiom <span>Research Intelligence</span></div><div class="sub">Botanical science · Evidence provenance · AI-assisted research</div></header>
+<main>
+<section class="panel">
+<h1>Explore the evidence, not just the answer.</h1>
+<p class="muted">Trace a botanical from plant identity to phytochemicals, database-linked molecular targets, bioactivity records and separately curated mechanisms. Every layer keeps its evidence type visible.</p>
+<div class="row"><input id="api" placeholder="Research API URL (e.g. https://your-service.onrender.com)"><button id="connect">Connect API</button><span id="status" class="status">Not connected</span></div>
+<p class="muted">This page never asks for an AI key. Configure GEMINI_API_KEY only as a private environment variable on the API server.</p>
+</section>
+<section class="panel">
+<h2>1 · Search the knowledge graph</h2>
+<div class="row"><input id="query" placeholder="Plant name, phytochemical, InChIKey or target (e.g. Centella asiatica)"><button id="search">Search</button></div>
+<div id="searchResults" aria-live="polite" class="muted" style="margin-top:12px">Search the loaded IMPPAT corpus.</div>
+</section>
+<section class="panel">
+<div class="row" style="justify-content:space-between"><h2>2 · Plant → molecule → target → mechanism</h2><span id="graphStatus" class="status">No plant selected</span></div>
+<div id="graph" class="muted">Select a plant from search results to explore its linked records.</div>
+</section>
+<section class="panel">
+<h2>3 · Evidence intelligence & research gaps</h2>
+<div class="row"><button id="gaps" class="secondary">Load research-gap report</button><button id="evidence" class="secondary">Show evidence for selected plant</button></div>
+<div id="gapReport" style="margin-top:12px"></div><div id="evidenceRecords" style="margin-top:12px"></div>
+</section>
+<section class="panel">
+<h2>4 · AI research interface</h2>
+<p class="muted">Ask a research question. The assistant receives only retrieved corpus records, must distinguish association from experiment, and must disclose when the current database cannot verify a claim.</p>
+<textarea id="question" placeholder="Example: What phytochemicals are associated with Centella asiatica, which molecular targets are linked in the database, and what evidence gaps prevent claims about skin-barrier efficacy?"></textarea>
+<div class="row" style="margin-top:10px"><button id="ask">Ask AyurBiome Research AI</button><span id="askStatus" class="status">Retrieval-first · Evidence-bounded</span></div>
+<div id="answer" style="margin-top:16px"></div><div id="answerSources" style="margin-top:12px"></div>
+</section>
+<div class="notice"><b>Scientific integrity:</b> IMPPAT/database associations are not proof of mechanism or clinical efficacy. A mechanism appears only when a curator adds a cited mechanism record. This current data release does not itself provide a complete searchable Samhita corpus or human cosmetic clinical evidence. Do not use this research tool for diagnosis or treatment.</div>
+</main>
+<footer>AyurBiome · Research infrastructure preview · Evidence is shown with its source scope and limitations.</footer>
+<script>
+const $=id=>document.getElementById(id);let api=localStorage.getItem("ayurbiome_api")||"",selectedPlant=null;
+$("api").value=api;
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function base(){return $("api").value.trim().replace(/\/+$/,"");}
+async function request(path,opts={}){if(!base())throw new Error("Enter the Research API URL first.");const r=await fetch(base()+path,opts);const d=await r.json();if(!r.ok)throw new Error(d.error||("HTTP "+r.status));return d;}
+function showError(id,e){$(id).innerHTML='<div class="notice">'+esc(e.message)+'</div>';}
+$("connect").onclick=async()=>{try{api=base();const d=await request("/health");localStorage.setItem("ayurbiome_api",api);$("status").textContent=d.ok?"API connected":"Unexpected response";$("status").className="status ok";}catch(e){$("status").textContent="Connection failed";$("status").className="status bad";showError("searchResults",e);}};
+$("search").onclick=async()=>{try{const d=await request("/api/search?q="+encodeURIComponent($("query").value));let h="";for(const [kind,items] of Object.entries(d)){h+='<h3>'+esc(kind)+'</h3>';if(!items.length){h+='<p class="muted">No matches.</p>';continue;}for(const x of items){const label=x.scientific_name||x.standardised_name||x.hgnc_symbol;h+='<div class="result"><b>'+esc(label)+'</b> <span class="tag">'+esc(kind.slice(0,-1))+'</span><div class="muted">'+esc(x.plant_id||x.inchikey||x.imppat_phyid||x.organism_norm||"")+'</div>';if(x.plant_id)h+='<button data-plant="'+esc(x.plant_id)+'">Explore graph</button>';h+='</div>';}}$("searchResults").innerHTML=h||"No results";document.querySelectorAll("[data-plant]").forEach(b=>b.onclick=()=>loadGraph(b.dataset.plant));}catch(e){showError("searchResults",e);}};
+async function loadGraph(plant){selectedPlant=plant;$("graphStatus").textContent="Loading…";try{const d=await request("/api/graph?plant="+encodeURIComponent(plant));if(!d.found)throw new Error(d.message);$("graphStatus").textContent=d.plant.scientific_name;let h='<p><b>'+esc(d.plant.scientific_name)+'</b> · '+d.nodes.length+' nodes · '+d.edges.length+' links</p><div class="grid">';for(const type of ["phytochemical","target","mechanism"]){const ns=d.nodes.filter(n=>n.type===type);h+='<div class="card"><h3>'+type.replace(/^./,c=>c.toUpperCase())+' ('+ns.length+')</h3>'+(ns.slice(0,30).map(n=>'<div class="result">'+esc(n.label)+(n.organism?' <span class="muted">('+esc(n.organism)+')</span>':'')+'</div>').join("")||'<span class="muted">No linked records</span>')+'</div>';}h+='</div><h3 style="margin-top:16px">Relationship evidence</h3><div class="scroll"><table><thead><tr><th>Relationship</th><th>Evidence tier</th><th>Source / traceability</th></tr></thead><tbody>';for(const e of d.edges){h+='<tr><td>'+esc(e.relation)+'</td><td><span class="tag">'+esc(e.evidence_label||e.evidence_code||"Not supplied")+'</span></td><td>'+esc(e.source_file||e.source_databases||e.citation||"No primary citation attached")+'</td></tr>';}h+='</tbody></table></div><div class="notice" style="margin-top:12px">'+d.limitations.map(esc).join("<br>")+'</div>'; $("graph").innerHTML=h;}catch(e){$("graphStatus").textContent="Error";showError("graph",e);}}
+$("gaps").onclick=async()=>{try{const d=await request("/api/gaps");$("gapReport").innerHTML='<div class="grid">'+Object.entries(d).filter(([k])=>k!=="note").map(([k,v])=>'<div class="card"><div class="muted">'+esc(k.replaceAll("_"," "))+'</div><h2>'+esc(v)+'</h2></div>').join("")+'</div><p class="muted">'+esc(d.note)+'</p>';}catch(e){showError("gapReport",e);}};
+$("evidence").onclick=async()=>{if(!selectedPlant){$("evidenceRecords").innerHTML='<p class="muted">Select a plant first.</p>';return;}try{const d=await request("/api/evidence?plant_id="+encodeURIComponent(selectedPlant));$("evidenceRecords").innerHTML='<h3>Traceable records ('+d.records.length+')</h3><div class="scroll"><table><thead><tr><th>Relation</th><th>Subject → object</th><th>Evidence</th><th>Source</th><th>Citation</th></tr></thead><tbody>'+d.records.map(x=>'<tr><td>'+esc(x.relation_type)+'</td><td>'+esc(x.subject)+' → '+esc(x.object)+'</td><td>'+esc(x.evidence_label)+'</td><td>'+esc(x.source_name)+' / '+esc(x.source_identifier)+'</td><td>'+(x.citation_known?'Available':'Not attached')+'</td></tr>').join("")+'</tbody></table></div>';}catch(e){showError("evidenceRecords",e);}};
+$("ask").onclick=async()=>{const question=$("question").value.trim();if(!question)return;const b=$("ask");b.disabled=true;$("askStatus").textContent="Retrieving evidence…";$("answer").innerHTML="";$("answerSources").innerHTML="";try{const d=await request("/api/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question,plant:selectedPlant})});$("answer").innerHTML='<div class="card" style="white-space:pre-wrap">'+esc(d.answer)+'</div>';$("answerSources").innerHTML='<h3>Retrieved source context</h3><pre class="card" style="white-space:pre-wrap;overflow:auto;max-height:320px;font-size:11px">'+esc(JSON.stringify(d.sources,null,2))+'</pre>';$("askStatus").textContent="Answer returned";}catch(e){$("askStatus").textContent="Unable to answer";showError("answer",e);}finally{b.disabled=false;}};
+</script>
+</body></html>
