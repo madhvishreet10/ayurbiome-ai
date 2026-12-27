@@ -57,7 +57,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 </main>
 <footer>AyurBiome · Research infrastructure preview · Evidence is shown with its source scope and limitations.</footer>
 <script>
-const $=id=>document.getElementById(id);let api=localStorage.getItem("ayurbiome_api")||"",selectedPlant=null;
+const $=id=>document.getElementById(id);let api=localStorage.getItem("ayurbiome_api")||"https://ayurbiome-research-api-ynzb.onrender.com",selectedPlant=null;
 $("api").value=api;
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function base(){return $("api").value.trim().replace(/\/+$/,"");}
