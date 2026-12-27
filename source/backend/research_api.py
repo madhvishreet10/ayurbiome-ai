@@ -266,6 +266,8 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path); q = parse_qs(parsed.query)
         try:
             with connect() as db:
+                if parsed.path == "/":
+                    return self.send_json({"ok": True, "service":"ayurbiome-research-api", "message":"AyurBiome Research API is running.", "endpoints":["/health","/api/search?q=Centella","/api/graph?plant=Centella%20asiatica","/api/evidence?plant_id=...","/api/gaps","POST /api/ask"]})
                 if parsed.path == "/health":
                     return self.send_json({"ok": True, "service":"ayurbiome-research-api"})
                 if parsed.path == "/api/search":
