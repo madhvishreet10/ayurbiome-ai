@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""AyurBiome evidence-first research API.
+
+Run after build_imppat_db.py:
+  GEMINI_API_KEY=... python source/backend/research_api.py
+
+The API never creates target/mechanism edges from model output. Mechanism edges
+are returned only when a curator has entered a cited row in research_schema.sql.
+"""
+import json
+import os
+import sqlite3
+import urllib.request
+import urllib.error
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DB_PATH = os.environ.get("IMPPAT_DB_PATH", os.path.join(HERE, "imppat_botanical_science_test.sqlite"))
+HOST = os.environ.get("HOST", "0.0.0.0")
+PORT = int(os.environ.get("PORT", "8000"))
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+CORS_ORIGIN = os.environ.get("CORS_ORIGIN", "*")
+
+def connect():
+    if not os.path.isfile(DB_PATH):
+        raise FileNotFoundError("Research database is not built. Run build_imppat_db.py first.")
+    db = sqlite3.connect(DB_PATH)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys=ON")
+    return db
+
+def rows(db, sql, params=()):
+    return [dict(x) for x in db.execute(sql, params).fetchall()]
+
+def search_records(db, q, limit=12):
+    q = (q or "").strip()
+    if not q:
+        return {"plants": [], "phytochemicals": [], "targets": []}
+    like = "%" + q + "%"
+    limit = max(1, min(int(limit), 30))
+    return {
+      "plants": rows(db, """SELECT plant_id, scientific_name, taxonomy_status
+        FROM plant WHERE scientific_name LIKE ? OR plant_id LIKE ?
+        ORDER BY scientific_name LIMIT ?""", (like, like, limit)),
+      "phytochemicals": rows(db, """SELECT ce.inchikey, ce.standardised_name, ce.molecular_formula,
+        ipa.imppat_phyid FROM chemical_entity ce
+        JOIN imppat_phytochemical_alias ipa ON ipa.inchikey=ce.inchikey
+        WHERE ce.standardised_name LIKE ? OR ipa.imppat_phyid LIKE ? OR ce.inchikey LIKE ?
+        GROUP BY ce.inchikey ORDER BY ce.standardised_name LIMIT ?""", (like, like, like, limit)),
+      "targets": rows(db, """SELECT target_id, hgnc_symbol, organism_norm
+        FROM molecular_target WHERE hgnc_symbol LIKE ? OR ensembl_gene_id LIKE ? OR entrez_gene_id LIKE ?
+        ORDER BY hgnc_symbol LIMIT ?""", (like, like, like, limit))
+    }
+
+def graph_for_plant(db, query):
+    plant = db.execute("""SELECT plant_id, scientific_name, taxonomy_status
+        FROM plant WHERE plant_id=? OR scientific_name=? COLLATE NOCASE
+        ORDER BY CASE WHEN plant_id=? THEN 0 ELSE 1 END LIMIT 1""",
+        (query, query, query)).fetchone()
+    if not plant:
+        plant = db.execute("""SELECT plant_id, scientific_name, taxonomy_status FROM plant
+            WHERE scientific_name LIKE ? ORDER BY scientific_name LIMIT 1""", ("%" + query + "%",)).fetchone()
+    if not plant:
+        return {"found": False, "query": query, "nodes": [], "edges": [], "message": "No matching plant in the loaded IMPPAT corpus."}
+    p = dict(plant)
+    compounds = rows(db, """SELECT DISTINCT ce.inchikey, ce.standardised_name, ce.molecular_formula,
+        ppa.evidence_code, ec.display_name AS evidence_label, ppa.source_file,
+        ppa.reference_identifier_raw, ppa.literature_citation_known
+        FROM plant_phytochemical_association ppa
+        JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=ppa.imppat_phyid
+        JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
+        JOIN evidence_category ec ON ec.evidence_code=ppa.evidence_code
+        WHERE ppa.plant_id=? ORDER BY ce.standardised_name LIMIT 100""", (p["plant_id"],))
+    targets = []
+    mechanisms = []
+    for c in compounds:
+        aliases = rows(db, """SELECT DISTINCT ipa.imppat_phyid FROM imppat_phytochemical_alias ipa
+            WHERE ipa.inchikey=? LIMIT 20""", (c["inchikey"],))
+        phyids = [x["imppat_phyid"] for x in aliases]
+        if not phyids:
+            continue
+        marks = ",".join("?" for _ in phyids)
+        t = rows(db, f"""SELECT DISTINCT mt.target_id, mt.hgnc_symbol, mt.organism_norm,
+            pta.evidence_code, ec.display_name AS evidence_label, pta.source_databases_raw,
+            pta.directionality_known
+            FROM phytochemical_target_association pta
+            JOIN molecular_target mt ON mt.target_id=pta.target_id
+            JOIN evidence_category ec ON ec.evidence_code=pta.evidence_code
+            WHERE pta.imppat_phyid IN ({marks}) LIMIT 100""", phyids)
+        for item in t:
+            item["inchikey"] = c["inchikey"]
+            targets.append(item)
+            mechanisms.extend(rows(db, """SELECT bme.mechanism_id, bm.mechanism_name,
+                bm.description, bm.organism_scope, bme.evidence_code, ec.display_name AS evidence_label,
+                bme.citation_text, bme.source_url, bme.curator_note
+                FROM target_mechanism_evidence bme
+                JOIN biological_mechanism bm ON bm.mechanism_id=bme.mechanism_id
+                JOIN evidence_category ec ON ec.evidence_code=bme.evidence_code
+                WHERE bme.target_id=?""", (item["target_id"],)))
+    bio = rows(db, """SELECT DISTINCT mt.hgnc_symbol, br.target_organism_norm, br.source_raw,
+        br.evidence_code, ec.display_name AS evidence_label, bm.endpoint_type,
+        bm.raw_value_string, bm.operator_norm, bm.unit_raw, bm.value_nm_standardized,
+        bm.parse_status
+        FROM plant_phytochemical_association ppa
+        JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=ppa.imppat_phyid
+        JOIN bioactivity_record br ON br.imppat_phyid=ipa.imppat_phyid
+        LEFT JOIN molecular_target mt ON mt.target_id=br.mapped_target_id
+        LEFT JOIN bioactivity_measurement bm ON bm.bio_record_id=br.bio_record_id
+        JOIN evidence_category ec ON ec.evidence_code=br.evidence_code
+        WHERE ppa.plant_id=? LIMIT 150""", (p["plant_id"],))
+    nodes = [{"id": p["plant_id"], "type": "plant", "label": p["scientific_name"]}]
+    edges = []
+    for c in compounds:
+        nodes.append({"id": c["inchikey"], "type": "phytochemical", "label": c["standardised_name"]})
+        edges.append({"from": p["plant_id"], "to": c["inchikey"], "relation": "CONTAINS/ASSOCIATED_IN_IMPPAT",
+            "evidence_code": c["evidence_code"], "evidence_label": c["evidence_label"],
+            "source_file": c["source_file"], "citation_known": bool(c["literature_citation_known"])})
+    target_ids = set()
+    for t in targets:
+        tid = "target:" + str(t["target_id"])
+        if tid not in target_ids:
+            nodes.append({"id": tid, "type": "target", "label": t["hgnc_symbol"], "organism": t["organism_norm"]})
+            target_ids.add(tid)
+        edges.append({"from": t["inchikey"], "to": tid, "relation": "DATABASE_TARGET_ASSOCIATION",
+            "evidence_code": t["evidence_code"], "evidence_label": t["evidence_label"],
+            "source_databases": t["source_databases_raw"], "directionality_known": bool(t["directionality_known"])})
+    for m in mechanisms:
+        mid = "mechanism:" + m["mechanism_id"]
+        if not any(n["id"] == mid for n in nodes):
+            nodes.append({"id": mid, "type": "mechanism", "label": m["mechanism_name"], "description": m["description"]})
+        edges.append({"from": "target:" + str(next((x["target_id"] for x in targets if x["hgnc_symbol"] in [n["label"] for n in nodes if n["id"].startswith("target:")]), 0)), "to": mid,
+            "relation": "CURATED_MECHANISM_EVIDENCE", "evidence_code": m["evidence_code"],
+            "citation": m["citation_text"], "source_url": m["source_url"]})
+    return {"found": True, "plant": p, "nodes": nodes, "edges": edges, "bioactivity": bio,
+            "mechanisms": mechanisms,
+            "limitations": ["A database association is not proof of biological effect.",
+              "No mechanism is inferred unless a curator has added a cited mechanism record.",
+              "Human cosmetic efficacy requires formulation-specific human clinical evidence."]}
+
+def evidence_for(db, params):
+    plant_id, target, inchikey = params.get("plant_id"), params.get("target"), params.get("inchikey")
+    where, args = [], []
+    if plant_id:
+        where.append("ppa.plant_id=?"); args.append(plant_id)
+    if target:
+        where.append("mt.hgnc_symbol=?"); args.append(target.upper())
+    if inchikey:
+        where.append("ipa.inchikey=?"); args.append(inchikey)
+    if not where:
+        return []
+    return rows(db, """SELECT 'PLANT_COMPOUND' AS relation_type, p.scientific_name AS subject,
+        ce.standardised_name AS object, ec.evidence_code, ec.display_name AS evidence_label,
+        ppa.source_file AS source_name, ppa.reference_identifier_raw AS source_identifier,
+        ppa.literature_citation_known AS citation_known
+        FROM plant_phytochemical_association ppa
+        JOIN plant p ON p.plant_id=ppa.plant_id
+        JOIN imppat_phytochemical_alias ipa ON ipa.imppat_phyid=ppa.imppat_phyid
+        JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
+        JOIN evidence_category ec ON ec.evidence_code=ppa.evidence_code
+        LEFT JOIN phytochemical_target_association pta ON pta.imppat_phyid=ipa.imppat_phyid
+        LEFT JOIN molecular_target mt ON mt.target_id=pta.target_id
+        WHERE """ + " AND ".join(where) + " LIMIT 250", args)
+
+def gap_report(db):
+    return {
+      "uncited_plant_compound_associations": db.execute("SELECT COUNT(*) FROM plant_phytochemical_association WHERE literature_citation_known=0").fetchone()[0],
+      "unmapped_target_bioactivity_records": db.execute("SELECT COUNT(*) FROM bioactivity_record WHERE mapped_target_id IS NULL").fetchone()[0],
+      "unparsed_bioactivity_measurements": db.execute("SELECT COUNT(*) FROM bioactivity_measurement WHERE parse_status='UNPARSED'").fetchone()[0],
+      "curated_mechanism_links": db.execute("SELECT COUNT(*) FROM target_mechanism_evidence").fetchone()[0],
+      "human_cosmetic_clinical_studies": db.execute("SELECT COUNT(*) FROM human_cosmetic_clinical_study").fetchone()[0],
+      "note": "Counts describe only the loaded database, not all published research."
+    }
+
+def ask_gemini(question, context):
+    if not GEMINI_API_KEY:
+        raise RuntimeError("AI provider is not configured. Set GEMINI_API_KEY on the API host; never place it in browser code.")
+    prompt = (
+      "You are AyurBiome Research Assistant. Answer only from the supplied retrieved context. "
+      "Do not invent citations, DOI/PMID, mechanisms, target direction, clinical outcomes, or Ayurvedic quotations. "
+      "Use [S1], [S2] citations only for source IDs present below. If evidence is absent, say so explicitly. "
+      "Separate database association, in-vitro/animal/human evidence, classical formulation record, and clinical evidence. "
+      "Never call an association proof of efficacy. State when IMPPAT source rows lack primary literature citations. "
+      "If the question asks about a classical Ayurvedic doctrine not represented in the retrieved data, say the current corpus cannot verify it. "
+      "Do not diagnose or prescribe. End with research gaps and a short limitations note.\\n\\n"
+      f"QUESTION:\\n{question}\\n\\nRETRIEVED SOURCES:\\n{json.dumps(context, ensure_ascii=False)}"
+    )
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    payload = json.dumps({"contents":[{"parts":[{"text":prompt}]}],
+      "generationConfig":{"temperature":0.1,"maxOutputTokens":1800}}).encode()
+    req = urllib.request.Request(url, data=payload, headers={"Content-Type":"application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=45) as response:
+        data = json.loads(response.read().decode("utf-8"))
+    return data["candidates"][0]["content"]["parts"][0]["text"]
+
+class Handler(BaseHTTPRequestHandler):
+    def send_json(self, obj, status=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", CORS_ORIGIN)
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", CORS_ORIGIN)
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.end_headers()
+    def do_GET(self):
+        parsed = urlparse(self.path); q = parse_qs(parsed.query)
+        try:
+            with connect() as db:
+                if parsed.path == "/health":
+                    return self.send_json({"ok": True, "service":"ayurbiome-research-api"})
+                if parsed.path == "/api/search":
+                    return self.send_json(search_records(db, q.get("q", [""])[0], q.get("limit", [12])[0]))
+                if parsed.path == "/api/graph":
+                    term = q.get("plant", q.get("plant_id", [""]))[0]
+                    return self.send_json(graph_for_plant(db, term))
+                if parsed.path == "/api/evidence":
+                    return self.send_json({"records": evidence_for(db, {k:v[0] for k,v in q.items()})})
+                if parsed.path == "/api/gaps":
+                    return self.send_json(gap_report(db))
+                return self.send_json({"error":"Not found"}, 404)
+        except FileNotFoundError as exc:
+            return self.send_json({"error":str(exc)}, 503)
+        except Exception as exc:
+            return self.send_json({"error":"Request failed", "detail":str(exc)}, 500)
+    def do_POST(self):
+        if urlparse(self.path).path != "/api/ask":
+            return self.send_json({"error":"Not found"}, 404)
+        try:
+            length = min(int(self.headers.get("Content-Length", "0")), 20000)
+            body = json.loads(self.rfile.read(length) or b"{}")
+            question = str(body.get("question","")).strip()
+            if not question or len(question) > 2000:
+                return self.send_json({"error":"Question must be 1–2000 characters."}, 400)
+            with connect() as db:
+                found = search_records(db, question, 8)
+                context = {"search":found, "gaps":gap_report(db)}
+                # Include a bounded number of target/bioactivity records for relevant plant matches.
+                if found["plants"]:
+                    context["plant_graphs"] = [graph_for_plant(db, p["plant_id"]) for p in found["plants"][:3]]
+                try:
+                    answer = ask_gemini(question, context)
+                except RuntimeError as exc:
+                    return self.send_json({"error":str(exc), "retrieved_context":context}, 503)
+                return self.send_json({"answer":answer, "sources":context,
+                    "evidence_policy":"Only retrieved records are supplied to the model; model-generated mechanisms are not accepted as database facts."})
+        except urllib.error.HTTPError as exc:
+            return self.send_json({"error":"AI provider request failed", "detail":exc.read().decode("utf-8","replace")[:1000]}, 502)
+        except Exception as exc:
+            return self.send_json({"error":"Research request failed", "detail":str(exc)}, 500)
+    def log_message(self, fmt, *args):
+        print("%s - %s" % (self.address_string(), fmt % args))
+
+if __name__ == "__main__":
+    # Apply additive schema migrations before serving.
+    with connect() as db:
+        migration = os.path.join(HERE, "research_schema.sql")
+        with open(migration, encoding="utf-8") as f:
+            db.executescript(f.read())
+    print(f"AyurBiome Research API listening on {HOST}:{PORT}; database={DB_PATH}")
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
