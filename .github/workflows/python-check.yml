@@ -33,6 +33,17 @@ jobs:
       - name: Check Python syntax
         run: python -m py_compile source/backend/build_imppat_db.py
 
+      - name: Build IMPPAT SQLite database
+        run: python source/backend/build_imppat_db.py
+
+      - name: Upload validated SQLite database
+        uses: actions/upload-artifact@v4
+        with:
+          name: ayurbiome-imppat-sqlite
+          path: source/backend/imppat_botanical_science_test.sqlite
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Validate SQLite schema
         run: >-
           python -c "import sqlite3; from pathlib import Path; p=Path('source/backend/schema.sql'); assert p.is_file(), f'Missing schema: {p}'; c=sqlite3.connect(':memory:'); c.execute('PRAGMA foreign_keys=ON'); c.executescript(p.read_text(encoding='utf-8')); n=c.execute(\"SELECT COUNT(*) FROM sqlite_master WHERE type='table'\").fetchone()[0]; assert n > 0, 'Schema created zero tables'; print(f'SQLite schema OK: {n} tables'); c.close()"
