@@ -36,4 +36,3 @@ jobs:
       - name: Validate SQLite schema
         run: >-
           python -c "import sqlite3; from pathlib import Path; p=Path('source/backend/schema.sql'); assert p.is_file(), f'Missing schema: {p}'; c=sqlite3.connect(':memory:'); c.execute('PRAGMA foreign_keys=ON'); c.executescript(p.read_text(encoding='utf-8')); n=c.execute(\"SELECT COUNT(*) FROM sqlite_master WHERE type='table'\").fetchone()[0]; assert n > 0, 'Schema created zero tables'; print(f'SQLite schema OK: {n} tables'); c.close()"
-          
