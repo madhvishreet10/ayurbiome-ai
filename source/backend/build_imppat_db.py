@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+  #!/usr/bin/env python3
 """
 Stage 2 Data-Cleaning, Normalization, and Quality Control Pipeline.
 Builds imppat_botanical_science.sqlite from the 7 uploaded IMPPAT 3.0 TSV files.
@@ -18,18 +18,14 @@ from collections import defaultdict
 import pandas as pd
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-
-MISSING_TOKENS = {"", "na", "n/a", "nan", "none", "-", "not available", "null"}
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
 DATA_DIR = BASE_DIR
 OUT_DIR = BASE_DIR
-
 SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
-
-# Separate test database. Never overwrite the original.
+# Build a separate test database. Never overwrite a previous database.
 DB_PATH = os.path.join(BASE_DIR, "imppat_botanical_science_test.sqlite")
+
+MISSING_TOKENS = {"", "na", "n/a", "nan", "none", "-", "not available", "null"}
+
 ATOMIC_WEIGHTS = {
     "H": 1.008, "C": 12.011, "N": 14.007, "O": 15.999, "F": 18.998,
     "P": 30.974, "S": 32.06, "Cl": 35.45, "Br": 79.904, "I": 126.904,
@@ -132,13 +128,29 @@ def load_tsv(fname):
         keep_default_na=False,
         quoting=csv.QUOTE_NONE,
     )
+
 def main():
+    required_files = [
+        "Chemical_Information_IMPPAT_Phytochemicals.tsv",
+        "IMPPAT_Phytochemical_Plant_Association.tsv",
+        "Target_IMPPAT_Phytochemicals.tsv",
+        "Bioactivity_IMPPAT_Phytochemicals (1).tsv",
+        "IMPPAT_TherapeuticUse_Plant_Association (1).tsv",
+        "IMPPAT_SingleHerbalFormulations.tsv",
+        "IMPPAT_PolyHerbalFormulations (1).tsv",
+    ]
+    missing = [name for name in required_files if not os.path.isfile(os.path.join(DATA_DIR, name))]
+    if missing:
+        raise FileNotFoundError(
+            "Missing required IMPPAT TSV files in " + DATA_DIR + ":\n- " + "\n- ".join(missing)
+        )
+    if not os.path.isfile(SCHEMA_PATH):
+        raise FileNotFoundError(f"Schema file not found: {SCHEMA_PATH}")
     if os.path.exists(DB_PATH):
         raise FileExistsError(
             f"Test database already exists: {DB_PATH}. "
-            "Move or rename it before running again."
+            "Rename or move it before running again; it will not be overwritten."
         )
-
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA foreign_keys = ON;")
     with open(SCHEMA_PATH, "r", encoding="utf-8") as f:
@@ -154,7 +166,7 @@ def main():
         ("ANIMAL_EXP", "Animal experimental evidence", 3, 1, 0,
          "Experimental measurement in non-human mammalian or vertebrate organism (e.g., Rattus norvegicus, Mus musculus); interspecies homology gaps apply."),
         ("HUMAN_EXP", "Human experimental evidence", 4, 1, 0,
-         "Experimental measurement on a verified Homo sapiens protein/cell target (in-vitro/ex-vivo human system); still distinct from in-vivo cosmetic clinical trials."),
+         "Requires a verified human experimental system and assay context; organism/target labels alone are insufficient."),
         ("CLASSICAL_AYURVEDA", "Classical Ayurvedic documentation", 5, 0, 0,
          "Traditional textual documentation from Ayurvedic Pharmacopoeia of India (API) or Ayurvedic Formulary of India (AFI) backed by ISBN citations."),
         ("FORMULATION_LEVEL", "Formulation-level evidence", 6, 0, 0,
@@ -307,21 +319,11 @@ def main():
         ("MMP9", "P14780", None, "Homo sapiens", "CURATED_HUMAN_UNIPROT_SWISSPROT", 1, "PHOTOAGING_ECM_PHASE1"),
         ("ELANE", "P08246", None, "Homo sapiens", "CURATED_HUMAN_UNIPROT_SWISSPROT", 1, "PHOTOAGING_ECM_PHASE1"),
         ("NFE2L2", "Q16236", None, "Homo sapiens", "CURATED_HUMAN_UNIPROT_SWISSPROT", 1, "PHOTOAGING_ECM_PHASE1"),
-        ("NFE2L2", None, "keap1/nrf2", "Homo sapiens", "COMPLEX_NAME_MATCH_NO_UNIPROT", 1, "PHOTOAGING_ECM_PHASE1"),
     ]
     uniprot_to_tid = {}
     name_to_tid = {}
     for hgnc, up, pat, org, basis, is_hum, scope in photoaging_crosswalk:
-        if hgnc not in hgnc_to_tid:
-    cur.execute(
-        """INSERT INTO molecular_target
-           (hgnc_symbol, organism_norm)
-           VALUES (?, 'Homo sapiens')""",
-        (hgnc,)
-    )
-    hgnc_to_tid[hgnc] = cur.lastrowid
-
-tid = hgnc_to_tid[hgnc]
+        tid = hgnc_to_tid[hgnc]
         cur.execute(
             """INSERT INTO target_identifier_crosswalk
                (target_id, uniprot_id, target_name_pattern, organism_norm, mapping_basis, is_human_ortholog, research_scope)
@@ -369,12 +371,10 @@ tid = hgnc_to_tid[hgnc]
         elif (tname_norm, org_norm) in name_to_tid:
             mapped_tid = name_to_tid[(tname_norm, org_norm)]
 
-        if org_norm == "Homo sapiens":
-            ev_code = "HUMAN_EXP"
-        elif org_norm in animal_orgs:
-            ev_code = "ANIMAL_EXP"
-        else:
-            ev_code = "INVITRO_EXP"
+        # The source export does not provide enough verified assay-system metadata
+        # to distinguish human-cell, animal, or other experimental evidence safely.
+        # Preserve quantitative values below, but keep the evidence tier conservative.
+        ev_code = "DB_ASSOC"
 
         cur.execute(
             """INSERT INTO bioactivity_record
@@ -460,113 +460,4 @@ tid = hgnc_to_tid[hgnc]
         pid = plant_name_to_id.get(pname.lower()) if pname else None
         part_id = get_part_id(row[7]) if clean_val(row[7]) else get_part_id(None)
         cur.execute(
-            """INSERT INTO single_herbal_formulation VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'CLASSICAL_AYURVEDA')""",
-            (fid, clean_val(row[1]), clean_val(row[2]), clean_val(row[3]), clean_val(row[4]),
-             clean_val(row[5]), pid, part_id, clean_val(row[8]))
-        )
-        tpu_ids = clean_val(row[9])
-        if tpu_ids:
-            for tid in tpu_ids.split("|"):
-                tid = tid.strip()
-                if tid:
-                    form_tpu_set.add(("SINGLE_API", fid, tid))
-        refs = clean_val(row[10])
-        if refs:
-            for r in refs.split("|"):
-                r = r.strip()
-                if r:
-                    form_ref_set.add(("SINGLE_API", fid, get_source_ref_id(r, "ISBN_API")))
-
-    seen_poly = set()
-  poly_ing_batch = []
-    for row in poly_df.itertuples(index=False):
-        fid = clean_val(row[0])
-        if fid not in seen_poly:
-            seen_poly.add(fid)
-            cur.execute(
-                "INSERT INTO polyherbal_formulation VALUES (?, ?, ?, ?, 'FORMULATION_LEVEL')",
-                (fid, clean_val(row[1]), clean_val(row[4]), clean_val(row[8]))
-            )
-            tpu_ids = clean_val(row[9])
-            if tpu_ids:
-                for tid in tpu_ids.split("|"):
-                    tid = tid.strip()
-                    if tid:
-                        form_tpu_set.add(("POLY_AFI", fid, tid))
-            refs = clean_val(row[10])
-            if refs:
-                for r in refs.split("|"):
-                    r = r.strip()
-                    if r:
-                        form_ref_set.add(("POLY_AFI", fid, get_source_ref_id(r, "ISBN_AFI")))
-        pname = clean_val(row[6])
-        pid = plant_name_to_id.get(pname.lower()) if pname else None
-        part_id = get_part_id(row[7]) if clean_val(row[7]) else get_part_id(None)
-        poly_ing_batch.append((fid, clean_val(row[2]), clean_val(row[3]), clean_val(row[5]), pid, part_id))
-
-    cur.executemany(
-        """INSERT INTO polyherbal_ingredient
-           (formulation_id, ingredient_name_original, plant_part_original, ingredient_name_std, plant_id, plant_part_id)
-           VALUES (?, ?, ?, ?, ?, ?)""",
-        poly_ing_batch
-    )
-    cur.executemany("INSERT OR IGNORE INTO formulation_therapeutic_use VALUES (?, ?, ?)", list(form_tpu_set))
-    cur.executemany("INSERT OR IGNORE INTO formulation_reference VALUES (?, ?, ?)", list(form_ref_set))
-
-    # 10. Automated Quality Control Checks
-    qc_rows = []
-    fk_violations = cur.execute("PRAGMA foreign_key_check;").fetchall()
-    qc_rows.append(("REFERENTIAL_INTEGRITY", "SQLite foreign_key_check violations", str(len(fk_violations)),
-                    "PASS" if len(fk_violations) == 0 else "WARN", "All foreign keys enforced across 16 tables."))
-
-    dup_ik_cnt = cur.execute("SELECT COUNT(*) FROM chemical_entity WHERE duplicate_phyid_count > 1").fetchone()[0]
-    qc_rows.append(("CHEMICAL_DEDUP", "Canonical InChIKeys collapsing multiple PHYIDs", str(dup_ik_cnt),
-                    "WARN", "18,314 PHYIDs collapsed into 18,304 unique InChIKeys; 10 duplicate structures preserved via alias table."))
-
-    bio_total = cur.execute("SELECT COUNT(*) FROM bioactivity_record").fetchone()[0]
-    bio_no_up = cur.execute("SELECT COUNT(*) FROM bioactivity_record WHERE uniprot_id_raw IS NULL").fetchone()[0]
-    qc_rows.append(("CROSSWALK_GAP", "Bioactivity records missing UniProt_identifier", f"{bio_no_up}/{bio_total} ({bio_no_up/bio_total*100:.1f}%)",
-                    "GAP_FLAGGED", "Requires target-name normalization or upstream ChEMBL/NPASS ID recovery."))
-
-    meas_stats = cur.execute("""
-        SELECT COUNT(*),
-               SUM(CASE WHEN parse_status='OK_MOLAR' THEN 1 ELSE 0 END),
-               SUM(CASE WHEN parse_status='OK_NON_MOLAR' THEN 1 ELSE 0 END),
-               SUM(CASE WHEN parse_status='UNPARSED' THEN 1 ELSE 0 END),
-               SUM(is_censored)
-        FROM bioactivity_measurement
-    """).fetchone()
-    qc_rows.append(("UNIT_NORMALIZATION", "Atomic bioactivity measurements parsed",
-                    f"total={meas_stats[0]}, molar={meas_stats[1]}, non_molar={meas_stats[2]}, unparsed={meas_stats[3]}, censored={meas_stats[4]}",
-                    "PASS" if meas_stats[3] == 0 else "WARN",
-                    "Original raw_value_string preserved on every row; molar units converted to nM without fabricating mass conversions."))
-
-    clin_cnt = cur.execute("SELECT COUNT(*) FROM human_cosmetic_clinical_study").fetchone()[0]
-    qc_rows.append(("EVIDENCE_GAP", "Human cosmetic clinical studies present in IMPPAT 3.0", str(clin_cnt),
-                    "GAP_FLAGGED", "Zero human cosmetic clinical trials exist in IMPPAT 3.0; table reserved for external curated RCTs."))
-
-    qc_rows.append(("BOTANICAL_GAP", "Formulation plants unmapped to IMPPAT Plant_Association", str(unmapped_form_plants),
-                    "WARN", "Registered with UNMAPPED_NAME: prefix; pending Plant_Information_IMPPAT.tsv synonym resolution."))
-
-    cur.executemany(
-        "INSERT INTO qc_audit_metric (check_category, check_name, metric_value, status, details) VALUES (?, ?, ?, ?, ?)",
-        qc_rows
-    )
-
-    conn.commit()
-
-    print("=== STAGE 2 DATABASE BUILD COMPLETE ===")
-    print(f"Database: {DB_PATH} ({os.path.getsize(DB_PATH)/1024/1024:.2f} MB)")
-    for tbl in ["plant", "chemical_entity", "imppat_phytochemical_alias", "plant_phytochemical_association",
-                "molecular_target", "phytochemical_target_association", "bioactivity_record",
-                "bioactivity_measurement", "therapeutic_use", "single_herbal_formulation",
-                "polyherbal_formulation", "human_cosmetic_clinical_study"]:
-        cnt = cur.execute(f"SELECT COUNT(*) FROM {tbl}").fetchone()[0]
-        print(f"  {tbl:35s}: {cnt:>8,}")
-    print("\n=== QUALITY CONTROL SUMMARY ===")
-    for r in cur.execute("SELECT check_category, check_name, metric_value, status FROM qc_audit_metric").fetchall():
-        print(f"  [{r[3]:11s}] {r[0]} | {r[1]} -> {r[2]}")
-    conn.close()
-
-if __name__ == "__main__":
-    main()
+            """INSERT INTO single_herbal_formulation VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'CLASSICAL_AYU                  
