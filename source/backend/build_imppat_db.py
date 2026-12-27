@@ -1,4 +1,4 @@
-  #!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 Stage 2 Data-Cleaning, Normalization, and Quality Control Pipeline.
 Builds imppat_botanical_science.sqlite from the 7 uploaded IMPPAT 3.0 TSV files.
@@ -133,11 +133,11 @@ def main():
     required_files = [
         "Chemical_Information_IMPPAT_Phytochemicals.tsv",
         "IMPPAT_Phytochemical_Plant_Association.tsv",
-        "Target_IMPPAT_Phytochemicals.tsv",
-        "Bioactivity_IMPPAT_Phytochemicals (1).tsv",
-        "IMPPAT_TherapeuticUse_Plant_Association (1).tsv",
+        "Target_IMPPAT_Phytochemicals (1).tsv",
+        "Bioactivity_IMPPAT_Phytochemicals.tsv",
+        "IMPPAT_TherapeuticUse_Plant_Association.tsv",
         "IMPPAT_SingleHerbalFormulations.tsv",
-        "IMPPAT_PolyHerbalFormulations (1).tsv",
+        "IMPPAT_PolyHerbalFormulations.tsv",
     ]
     missing = [name for name in required_files if not os.path.isfile(os.path.join(DATA_DIR, name))]
     if missing:
@@ -182,11 +182,11 @@ def main():
     # Load all 7 TSV files
     chem_df = load_tsv("Chemical_Information_IMPPAT_Phytochemicals.tsv")
     pp_df = load_tsv("IMPPAT_Phytochemical_Plant_Association.tsv")
-    tgt_df = load_tsv("Target_IMPPAT_Phytochemicals.tsv")
-    bio_df = load_tsv("Bioactivity_IMPPAT_Phytochemicals (1).tsv")
-    ther_df = load_tsv("IMPPAT_TherapeuticUse_Plant_Association (1).tsv")
+    tgt_df = load_tsv("Target_IMPPAT_Phytochemicals (1).tsv")
+    bio_df = load_tsv("Bioactivity_IMPPAT_Phytochemicals.tsv")
+    ther_df = load_tsv("IMPPAT_TherapeuticUse_Plant_Association.tsv")
     single_df = load_tsv("IMPPAT_SingleHerbalFormulations.tsv")
-    poly_df = load_tsv("IMPPAT_PolyHerbalFormulations (1).tsv")
+    poly_df = load_tsv("IMPPAT_PolyHerbalFormulations.tsv")
 
     # 2. Chemical Entities (Deduplicated by Canonical InChIKey) + PHYID Aliases
     ik_counts = chem_df["InChIKey"].value_counts().to_dict()
@@ -252,12 +252,12 @@ def main():
         pid, pname = clean_val(row[0]), clean_val(row[1])
         pnorm = pname.lower()
         if pid not in plant_rows:
-            plant_rows[pid] = (pid, pname, pnorm, 1, "PENDING_PLANT_INFO_TSV", "IMPPAT_TherapeuticUse_Plant_Association (1).tsv")
+            plant_rows[pid] = (pid, pname, pnorm, 1, "PENDING_PLANT_INFO_TSV", "IMPPAT_TherapeuticUse_Plant_Association.tsv")
         plant_name_to_id.setdefault(pnorm, pid)
 
     # Register formulation-only plants explicitly without fabricating IMPPAT IDs
     unmapped_form_plants = 0
-    for df_f, src_f in [(single_df, "IMPPAT_SingleHerbalFormulations.tsv"), (poly_df, "IMPPAT_PolyHerbalFormulations (1).tsv")]:
+    for df_f, src_f in [(single_df, "IMPPAT_SingleHerbalFormulations.tsv"), (poly_df, "IMPPAT_PolyHerbalFormulations.tsv")]:
         for pname_raw in df_f["Plant_name_standardised"].unique():
             pname = clean_val(pname_raw)
             if not pname:
@@ -343,7 +343,7 @@ def main():
         src = clean_val(row[4])
         pta_batch.append((
             phyid, phyid_to_ik[phyid], hgnc_to_tid[hgnc], src,
-            "DB_ASSOC", 0, "Target_IMPPAT_Phytochemicals.tsv"
+            "DB_ASSOC", 0, "Target_IMPPAT_Phytochemicals (1).tsv"
         ))
     cur.executemany(
         """INSERT INTO phytochemical_target_association
@@ -433,7 +433,7 @@ def main():
         pid = clean_val(row[0])
         part_id = get_part_id(row[2])
         tpu_id = clean_val(row[3])
-        ptu_batch.append((pid, part_id, tpu_id, "DB_ASSOC", "IMPPAT_TherapeuticUse_Plant_Association (1).tsv"))
+        ptu_batch.append((pid, part_id, tpu_id, "DB_ASSOC", "IMPPAT_TherapeuticUse_Plant_Association.tsv"))
     cur.executemany(
         """INSERT INTO plant_therapeutic_use (plant_id, plant_part_id, tpu_id, evidence_code, source_file)
            VALUES (?, ?, ?, ?, ?)""",
@@ -454,10 +454,131 @@ def main():
     form_tpu_set = set()
     form_ref_set = set()
 
-    for row in single_df.itertuples(index=False):
+    # Formulation helper: preserve source IDs; do not invent missing links.
+    def formulation_tpu_ids(row):
+        raw = clean_val(row[9])
+        return [x.strip() for x in raw.split("|") if x.strip()] if raw else []
+
+    def add_formulation_reference(form_type, fid, raw_ref):
+        ref_value = clean_val(raw_ref)
+        if not ref_value:
+            return
+        source_type = "ISBN_MONOGRAPH" if ref_value.upper().startswith("ISBN:") else "IMPPAT_FILE"
+        if ref_value not in src_ref_cache:
+            cur.execute("INSERT INTO source_reference (source_type, source_identifier) VALUES (?, ?)", (source_type, ref_value))
+            src_ref_cache[ref_value] = cur.lastrowid
+        form_ref_set.add((form_type, fid, src_ref_cache[ref_value]))
+
+    single_seen = set()
+    for row in single_df.itertuples(index=False, name=None):
         fid = clean_val(row[0])
+        if not fid:
+            continue
         pname = clean_val(row[6])
         pid = plant_name_to_id.get(pname.lower()) if pname else None
-        part_id = get_part_id(row[7]) if clean_val(row[7]) else get_part_id(None)
+        part_raw = clean_val(row[7])
+        part_id = get_part_id(part_raw) if part_raw else None
+        if fid not in single_seen:
+            cur.execute(
+                """INSERT INTO single_herbal_formulation
+                   (formulation_id, formulation_name_original, ingredient_name_original,
+                    plant_part_original, therapeutic_uses_original, ingredient_name_std,
+                    plant_id, plant_part_id, therapeutic_uses_std, evidence_code)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (fid, clean_val(row[1]) or fid, clean_val(row[2]) or "UNSPECIFIED",
+                 clean_val(row[3]), clean_val(row[4]), clean_val(row[5]) or "UNSPECIFIED",
+                 pid, part_id, clean_val(row[8]), "CLASSICAL_AYURVEDA")
+            )
+            single_seen.add(fid)
+        for tid in formulation_tpu_ids(row):
+            form_tpu_set.add(("SINGLE_API", fid, tid))
+        add_formulation_reference("SINGLE_API", fid, row[10])
+
+    poly_seen = set()
+    for row in poly_df.itertuples(index=False, name=None):
+        fid = clean_val(row[0])
+        if not fid:
+            continue
+        if fid not in poly_seen:
+            cur.execute(
+                """INSERT INTO polyherbal_formulation
+                   (formulation_id, formulation_name_original, therapeutic_uses_original,
+                    therapeutic_uses_std, evidence_code)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (fid, clean_val(row[1]) or fid, clean_val(row[4]),
+                 clean_val(row[8]), "FORMULATION_LEVEL")
+            )
+            poly_seen.add(fid)
+        pname = clean_val(row[6])
+        pid = plant_name_to_id.get(pname.lower()) if pname else None
+        part_raw = clean_val(row[7])
+        part_id = get_part_id(part_raw) if part_raw else None
         cur.execute(
-            """INSERT INTO single_herbal_formulation VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'CLASSICAL_AYU                  
+            """INSERT INTO polyherbal_ingredient
+               (formulation_id, ingredient_name_original, plant_part_original,
+                ingredient_name_std, plant_id, plant_part_id)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (fid, clean_val(row[2]) or "UNSPECIFIED", clean_val(row[3]),
+             clean_val(row[5]) or clean_val(row[2]) or "UNSPECIFIED", pid, part_id)
+        )
+        for tid in formulation_tpu_ids(row):
+            form_tpu_set.add(("POLY_AFI", fid, tid))
+        add_formulation_reference("POLY_AFI", fid, row[10])
+
+    if form_tpu_set:
+        cur.executemany(
+            "INSERT OR IGNORE INTO formulation_therapeutic_use (formulation_type, formulation_id, tpu_id) VALUES (?, ?, ?)",
+            sorted(form_tpu_set)
+        )
+    if form_ref_set:
+        cur.executemany(
+            "INSERT OR IGNORE INTO formulation_reference (formulation_type, formulation_id, source_ref_id) VALUES (?, ?, ?)",
+            sorted(form_ref_set)
+        )
+
+    qc_rows = [
+        ("INPUT", "chemical_rows", str(len(chem_df)), "PASS", "Chemical rows loaded."),
+        ("INPUT", "plant_phytochemical_rows", str(len(pp_df)), "PASS", "Plant-compound association rows loaded."),
+        ("INPUT", "target_rows", str(len(tgt_df)), "PASS", "Target association rows loaded."),
+        ("INPUT", "bioactivity_rows", str(len(bio_df)), "PASS", "Bioactivity rows loaded."),
+        ("INPUT", "therapeutic_use_rows", str(len(ther_df)), "PASS", "Therapeutic-use rows loaded."),
+        ("INPUT", "single_formulation_rows", str(len(single_df)), "PASS", "API source rows loaded."),
+        ("INPUT", "poly_formulation_rows", str(len(poly_df)), "PASS", "AFI ingredient rows loaded."),
+        ("CHEMISTRY", "unique_inchikeys", str(len(chem_entities)), "PASS", "Structures deduplicated by InChIKey."),
+        ("CHEMISTRY", "phyid_aliases", str(len(aliases)), "PASS", "Original IMPPAT PHYIDs retained."),
+        ("BOTANICAL", "unmapped_formulation_plants", str(unmapped_form_plants), "WARN" if unmapped_form_plants else "PASS", "Unmapped standardized plant names retained explicitly."),
+        ("EVIDENCE", "human_cosmetic_clinical_rows", "0", "GAP_FLAGGED", "No clinical cosmetic study rows are supplied by these IMPPAT inputs; this does not establish that no studies exist elsewhere."),
+        ("EVIDENCE", "bioactivity_tier_policy", "DB_ASSOC", "PASS", "Bioactivity tokens retained without upgrading evidence absent verified assay context."),
+    ]
+    cur.executemany(
+        """INSERT INTO qc_audit_metric
+           (check_category, check_name, metric_value, status, details)
+           VALUES (?, ?, ?, ?, ?)""",
+        qc_rows
+    )
+
+    fk_errors = cur.execute("PRAGMA foreign_key_check").fetchall()
+    if fk_errors:
+        raise RuntimeError(f"Foreign-key validation failed: {fk_errors[:10]}")
+    table_names = (
+        "plant", "chemical_entity", "imppat_phytochemical_alias",
+        "plant_phytochemical_association", "molecular_target",
+        "phytochemical_target_association", "bioactivity_record",
+        "bioactivity_measurement", "therapeutic_use", "plant_therapeutic_use",
+        "single_herbal_formulation", "polyherbal_formulation",
+        "polyherbal_ingredient", "human_cosmetic_clinical_study",
+        "qc_audit_metric"
+    )
+    table_counts = {name: cur.execute(f"SELECT COUNT(*) FROM {name}").fetchone()[0] for name in table_names}
+    if not table_counts["chemical_entity"] or not table_counts["plant"]:
+        raise RuntimeError("Core data tables are empty; refusing to publish an empty database.")
+    conn.commit()
+    print("AyurBiome IMPPAT database build completed.")
+    for name, count in table_counts.items():
+        print(f"{name}: {count:,}")
+    print(f"Database: {DB_PATH}")
+    conn.close()
+
+
+if __name__ == "__main__":
+    main()
