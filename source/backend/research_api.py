@@ -117,7 +117,8 @@ def graph_for_plant(db, query):
         nodes.append({"id": c["inchikey"], "type": "phytochemical", "label": c["standardised_name"]})
         edges.append({"from": p["plant_id"], "to": c["inchikey"], "relation": "CONTAINS/ASSOCIATED_IN_IMPPAT",
             "evidence_code": c["evidence_code"], "evidence_label": c["evidence_label"],
-            "source_file": c["source_file"], "citation_known": bool(c["literature_citation_known"])})
+            "source_file": c["source_file"], "source_identifier": c["reference_identifier_raw"],
+            "citation_known": bool(c["literature_citation_known"])})
     target_ids = set()
     for t in targets:
         tid = "target:" + str(t["target_id"])
@@ -180,7 +181,7 @@ def ask_gemini(question, context):
     prompt = (
       "You are AyurBiome Research Assistant. Answer only from the supplied retrieved context. "
       "Do not invent citations, DOI/PMID, mechanisms, target direction, clinical outcomes, or Ayurvedic quotations. "
-      "Use [S1], [S2] citations only for source IDs present below. If evidence is absent, say so explicitly. "
+      "Use [S1], [S2] citations only for IDs in source_catalog below; never invent an ID, DOI, PMID, or URL. "
       "Separate database association, in-vitro/animal/human evidence, classical formulation record, and clinical evidence. "
       "Never call an association proof of efficacy. State when IMPPAT source rows lack primary literature citations. "
       "If the question asks about a classical Ayurvedic doctrine not represented in the retrieved data, say the current corpus cannot verify it. "
@@ -265,11 +266,31 @@ class Handler(BaseHTTPRequestHandler):
                             JOIN chemical_entity ce ON ce.inchikey=ipa.inchikey
                             JOIN evidence_category ec ON ec.evidence_code=pta.evidence_code
                             WHERE mt.hgnc_symbol=? LIMIT 30""", (symbol,)))
+                # Assign stable, explicit source IDs so the model can cite only retrieved provenance.
+                catalog, seen = [], set()
+                def collect_sources(value):
+                    if isinstance(value, dict):
+                        source_name = value.get("source_file") or value.get("source_raw") or value.get("source_databases")
+                        source_identifier = value.get("source_identifier") or value.get("reference_identifier_raw") or ""
+                        citation = value.get("citation_text") or value.get("source_url") or ""
+                        if source_name or citation:
+                            key = (str(source_name or "Curated source"), str(source_identifier), str(citation))
+                            if key not in seen:
+                                seen.add(key)
+                                catalog.append({"source_id":"S" + str(len(catalog)+1), "source_name":key[0],
+                                    "source_identifier":key[1], "citation_or_url":key[2]})
+                        for child in value.values():
+                            collect_sources(child)
+                    elif isinstance(value, list):
+                        for child in value:
+                            collect_sources(child)
+                collect_sources(context)
+                context["source_catalog"] = catalog
                 try:
                     answer = ask_gemini(question, context)
                 except RuntimeError as exc:
                     return self.send_json({"error":str(exc), "retrieved_context":context}, 503)
-                return self.send_json({"answer":answer, "sources":context,
+                return self.send_json({"answer":answer, "sources":context["source_catalog"], "retrieved_context":context,
                     "evidence_policy":"Only retrieved records are supplied to the model; model-generated mechanisms are not accepted as database facts."})
         except urllib.error.HTTPError as exc:
             return self.send_json({"error":"AI provider request failed", "detail":exc.read().decode("utf-8","replace")[:1000]}, 502)
