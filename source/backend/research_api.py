@@ -14,6 +14,7 @@ import urllib.request
 import urllib.error
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
+from library_uploads import dispatch as dispatch_library_request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get("IMPPAT_DB_PATH", os.path.join(HERE, "imppat_botanical_science_test.sqlite"))
@@ -251,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", CORS_ORIGIN)
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Amz-Meta-Sha256")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -259,11 +260,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", CORS_ORIGIN)
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Amz-Meta-Sha256")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
     def do_GET(self):
         parsed = urlparse(self.path); q = parse_qs(parsed.query)
+        if dispatch_library_request(self, "GET", parsed.path): return
         try:
             with connect() as db:
                 if parsed.path == "/":
@@ -285,7 +287,9 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as exc:
             return self.send_json({"error":"Request failed", "detail":str(exc)}, 500)
     def do_POST(self):
-        if urlparse(self.path).path != "/api/ask":
+        request_path = urlparse(self.path).path
+        if dispatch_library_request(self, "POST", request_path): return
+        if request_path != "/api/ask":
             return self.send_json({"error":"Not found"}, 404)
         try:
             length = min(int(self.headers.get("Content-Length", "0")), 20000)
