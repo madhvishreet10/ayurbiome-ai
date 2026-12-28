@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AyurBiome · Private Library Manager</title>
+<style>
+:root{--ink:#20372d;--green:#315b46;--sage:#e8efe8;--paper:#faf9f5;--muted:#68756d;--line:#dce4dc;--gold:#b79a62}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px max(18px,calc((100% - 900px)/2));background:#20372d;color:white}
+.brand{font:26px Georgia,serif;letter-spacing:.04em}.sub{color:#d7e1d8;font-size:12px;margin-top:4px}
+main{max-width:900px;margin:24px auto;padding:0 16px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0;box-shadow:0 5px 18px #20372d0a}
+h1{font:26px Georgia,serif;margin:0 0 6px}h2{font:20px Georgia,serif;margin:0 0 12px}.muted{color:var(--muted);font-size:13px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);font:inherit;margin:5px 0 12px}
+button{background:var(--green);color:white;border:0;border-radius:9px;padding:12px 17px;font-weight:650;cursor:pointer}button:disabled{opacity:.5;cursor:wait}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.stat{background:var(--sage);padding:14px;border-radius:10px}.stat b{display:block;font-size:24px}
+.drop{border:2px dashed #aabcae;border-radius:12px;padding:24px;text-align:center;background:#fbfdfb}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+progress{width:100%;height:12px;accent-color:var(--green);margin-top:12px}
+.doc{padding:12px 0;border-bottom:1px solid var(--line)}.pill{display:inline-block;padding:3px 8px;border-radius:99px;background:var(--sage);font-size:11px}
+.notice{padding:12px;background:#fff8e9;border-left:3px solid var(--gold);border-radius:8px;font-size:13px}
+.hidden{display:none!important}.success{color:#28633f}.error{color:#a33}
+@media(max-width:600px){.grid{grid-template-columns:1fr}.panel{padding:15px}header{padding:18px}}
+</style></head><body>
+<header><div class="brand">AyurBiome <span style="font:12px system-ui;color:#d7e1d8">PRIVATE LIBRARY</span></div><div class="sub">Administrator upload portal · Private document storage</div></header>
+<main>
+<section class="panel"><h1>Library Manager</h1><p class="muted">Upload source PDFs directly to private object storage. The browser never receives storage credentials.</p>
+<label>Research API URL</label><input id="api" value="https://ayurbiome-research-api-ynzb.onrender.com">
+<label>Administrator upload token</label><input id="token" type="password" autocomplete="current-password" placeholder="Enter the private admin token">
+<div class="row"><button id="login">Connect securely</button><span id="authStatus" class="muted">Not connected</span></div>
+</section>
+<div id="workspace" class="hidden">
+<section class="panel"><h2>Library status</h2><div class="grid">
+<div class="stat"><b id="stored">—</b><span class="muted">Stored privately</span></div>
+<div class="stat"><b id="pending">—</b><span class="muted">Awaiting upload</span></div>
+</div></section>
+<section class="panel"><h2>Add a research document</h2>
+<div class="drop"><p><b>Select a PDF</b></p><input id="file" type="file" accept="application/pdf,.pdf"></div>
+<label>Document title</label><input id="title" placeholder="e.g. Charaka Samhita — Sutrasthana">
+<div class="row"><div><label>Document type</label><select id="type">
+<option value="CLASSICAL_TEXT">Classical text</option><option value="COMMENTARY">Commentary</option><option value="TEXTBOOK">Textbook</option><option value="THESIS">Thesis</option><option value="DISSERTATION">Dissertation</option><option value="JOURNAL_ARTICLE">Journal article</option><option value="REVIEW">Review</option><option value="CLINICAL_TRIAL">Clinical trial</option><option value="PHARMACOPOEIA">Pharmacopoeia</option><option value="FORMULARY">Formulary</option><option value="MONOGRAPH">Monograph</option><option value="GOVERNMENT_REPORT">Government report</option><option value="OTHER">Other</option></select></div>
+<div><label>Language code</label><input id="language" value="en" placeholder="en, sa, hi"></div></div>
+<button id="upload">Upload PDF privately</button><progress id="progress" value="0" max="100" class="hidden"></progress>
+<p id="message" class="muted" aria-live="polite"></p>
+<div class="notice">Limit: 100 MB per PDF. This first release stores and verifies the original PDF. OCR, chapter extraction and search indexing are separate next steps. Only upload documents you are authorised to store.</div>
+</section>
+<section class="panel"><div class="row"><h2 style="flex:2">Uploaded documents</h2><button id="refresh" style="flex:0 0 auto">Refresh</button></div><div id="documents" class="muted">No list loaded.</div></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);let token="";
+function base(){return $("api").value.trim().replace(/\/+$/,"")}
+async function api(path,opts={}){const r=await fetch(base()+path,{...opts,headers:{...(opts.headers||{}),Authorization:"Bearer "+token}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed");return d}
+function msg(s,cls="muted"){$("message").className=cls;$("message").textContent=s}
+async function refresh(){const [s,d]=await Promise.all([api("/api/library/status"),api("/api/library/documents")]);$("stored").textContent=s.stored;$("pending").textContent=s.awaiting_upload;$("documents").innerHTML=d.documents.map(x=>'<div class="doc"><b>'+escapeHtml(x.title)+'</b><div class="muted">'+escapeHtml(x.filename)+' · '+(x.size_bytes/1048576).toFixed(1)+' MB</div><span class="pill">'+escapeHtml(x.status)+'</span></div>').join("")||"No documents yet."}
+function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("login").onclick=async()=>{token=$("token").value.trim();try{await refresh();$("workspace").classList.remove("hidden");$("authStatus").textContent="Administrator connected";$("authStatus").className="success";}catch(e){token="";$("authStatus").textContent=e.message;$("authStatus").className="error";}}
+$("refresh").onclick=()=>refresh().catch(e=>msg(e.message,"error"));
+$("file").onchange=()=>{const f=$("file").files[0];if(f&&!$("title").value)$("title").value=f.name.replace(/\.pdf$/i,"");}
+$("upload").onclick=async()=>{const f=$("file").files[0];if(!f){msg("Choose a PDF first.","error");return}if(f.size>100*1024*1024){msg("This PDF is larger than 100 MB.","error");return}
+const b=$("upload");b.disabled=true;$("progress").classList.remove("hidden");$("progress").value=5;
+try{msg("Calculating SHA-256 checksum…");const bytes=await f.arrayBuffer();const digest=await crypto.subtle.digest("SHA-256",bytes);const hash=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,"0")).join("");$("progress").value=15;
+const init=await api("/api/library/upload-url",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:f.name,title:$("title").value.trim(),document_type:$("type").value,language_code:$("language").value.trim()||"und",content_type:"application/pdf",size_bytes:f.size,sha256:hash})});
+msg("Uploading directly to private storage…");const put=await fetch(init.upload_url,{method:"PUT",headers:init.required_headers,body:f});if(!put.ok)throw new Error("Private storage rejected the upload (HTTP "+put.status+"). Check bucket CORS configuration.");
+$("progress").value=85;msg("Verifying uploaded file and checksum…");
+await api("/api/library/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({upload_id:init.upload_id})});
+$("progress").value=100;msg("Success: PDF is stored privately and verified. OCR/indexing is not yet run.","success");$("file").value="";await refresh();
+}catch(e){msg(e.message,"error")}finally{b.disabled=false}}
+</script></body></html>
