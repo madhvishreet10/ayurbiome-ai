@@ -1,0 +1,168 @@
+"""Private PDF upload service for AyurBiome.
+
+Files are uploaded directly from the browser to a private S3-compatible bucket
+using short-lived presigned PUT URLs. PostgreSQL stores the upload manifest.
+"""
+import hashlib
+import hmac
+import json
+import os
+import re
+import uuid
+from urllib.parse import urlparse
+
+MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+ALLOWED_TYPES = {"application/pdf"}
+
+def _json(handler, payload, status=200):
+    handler.send_json(payload, status)
+
+def _config():
+    required = [
+        "LIBRARY_ADMIN_TOKEN", "LIBRARY_DATABASE_URL", "LIBRARY_S3_BUCKET",
+        "LIBRARY_S3_ACCESS_KEY_ID", "LIBRARY_S3_SECRET_ACCESS_KEY",
+    ]
+    missing = [key for key in required if not os.environ.get(key)]
+    if not os.environ.get("LIBRARY_S3_ENDPOINT_URL"):
+        missing.append("LIBRARY_S3_ENDPOINT_URL")
+    if missing:
+        raise RuntimeError("Private library is not configured. Missing: " + ", ".join(missing))
+    return True
+
+def _authorized(handler):
+    expected = os.environ.get("LIBRARY_ADMIN_TOKEN", "")
+    supplied = handler.headers.get("Authorization", "")
+    if not expected or not supplied.startswith("Bearer "):
+        return False
+    return hmac.compare_digest(supplied[7:].strip(), expected)
+
+def _db():
+    import psycopg
+    return psycopg.connect(os.environ["LIBRARY_DATABASE_URL"], connect_timeout=8)
+
+def _s3():
+    import boto3
+    return boto3.client(
+        "s3",
+        endpoint_url=os.environ["LIBRARY_S3_ENDPOINT_URL"],
+        aws_access_key_id=os.environ["LIBRARY_S3_ACCESS_KEY_ID"],
+        aws_secret_access_key=os.environ["LIBRARY_S3_SECRET_ACCESS_KEY"],
+        region_name=os.environ.get("LIBRARY_S3_REGION", "auto"),
+    )
+
+def dispatch(handler, method, path):
+    """Handle /api/library/*; return True when the path belongs to this module."""
+    if not path.startswith("/api/library/"):
+        return False
+    if method == "OPTIONS":
+        return True
+    if not _authorized(handler):
+        _json(handler, {"error": "Administrator authentication required."}, 401)
+        return True
+    try:
+        _config()
+        if method == "GET" and path == "/api/library/status":
+            with _db() as conn:
+                row = conn.execute(
+                    "SELECT COUNT(*) FILTER (WHERE status='STORED_PRIVATE'), "
+                    "COUNT(*) FILTER (WHERE status='AWAITING_UPLOAD'), "
+                    "COUNT(*) FILTER (WHERE status='FAILED') FROM library_upload"
+                ).fetchone()
+            _json(handler, {"ok": True, "stored": row[0], "awaiting_upload": row[1], "failed": row[2]})
+            return True
+        if method == "GET" and path == "/api/library/documents":
+            with _db() as conn:
+                rows = conn.execute(
+                    "SELECT upload_id, original_filename, title, document_type, language_code, "
+                    "file_size_bytes, sha256, status, created_at "
+                    "FROM library_upload ORDER BY created_at DESC LIMIT 200"
+                ).fetchall()
+            _json(handler, {"documents": [
+                {"upload_id": str(r[0]), "filename": r[1], "title": r[2], "document_type": r[3],
+                 "language": r[4], "size_bytes": r[5], "sha256": r[6], "status": r[7],
+                 "created_at": r[8].isoformat() if r[8] else None} for r in rows
+            ]})
+            return True
+        if method == "POST" and path == "/api/library/upload-url":
+            length = int(handler.headers.get("Content-Length", "0"))
+            if length < 1 or length > 20000:
+                _json(handler, {"error": "Invalid request size."}, 400); return True
+            body = json.loads(handler.rfile.read(length).decode("utf-8"))
+            filename = str(body.get("filename", "")).strip()
+            title = str(body.get("title", "")).strip()[:500]
+            doc_type = str(body.get("document_type", "OTHER")).upper()
+            language = str(body.get("language_code", "und")).strip()[:20]
+            content_type = str(body.get("content_type", "")).lower()
+            size = int(body.get("size_bytes", 0))
+            sha256 = str(body.get("sha256", "")).lower()
+            allowed_types = {"CLASSICAL_TEXT","COMMENTARY","TEXTBOOK","THESIS","DISSERTATION",
+                "JOURNAL_ARTICLE","REVIEW","CLINICAL_TRIAL","PHARMACOPOEIA","FORMULARY",
+                "MONOGRAPH","GOVERNMENT_REPORT","DATASET","OTHER"}
+            if not filename.lower().endswith(".pdf") or content_type not in ALLOWED_TYPES:
+                _json(handler, {"error": "Only PDF files are accepted."}, 400); return True
+            if not title or doc_type not in allowed_types or size < 1 or size > MAX_UPLOAD_BYTES:
+                _json(handler, {"error": "Provide a title, valid document type and PDF up to 100 MB."}, 400); return True
+            if not re.fullmatch(r"[a-f0-9]{64}", sha256):
+                _json(handler, {"error": "A valid SHA-256 checksum is required."}, 400); return True
+            upload_id = str(uuid.uuid4())
+            object_key = "private/library/" + upload_id + ".pdf"
+            with _db() as conn:
+                try:
+                    conn.execute(
+                        "INSERT INTO library_upload "
+                        "(upload_id, original_filename, title, document_type, language_code, "
+                        "content_type, file_size_bytes, sha256, object_key, status) "
+                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'AWAITING_UPLOAD')",
+                        (upload_id, filename[:500], title, doc_type, language, content_type,
+                         size, sha256, object_key)
+                    )
+                except Exception as exc:
+                    if "unique" in str(exc).lower():
+                        _json(handler, {"error": "This exact PDF has already been registered (duplicate SHA-256)."}, 409)
+                        return True
+                    raise
+            url = _s3().generate_presigned_url(
+                "put_object",
+                Params={"Bucket": os.environ["LIBRARY_S3_BUCKET"], "Key": object_key,
+                        "ContentType": content_type, "Metadata": {"sha256": sha256}},
+                ExpiresIn=900,
+                HttpMethod="PUT",
+            )
+            _json(handler, {"upload_id": upload_id, "upload_url": url,
+                "required_headers": {"Content-Type": content_type, "x-amz-meta-sha256": sha256},
+                "expires_in_seconds": 900})
+            return True
+        if method == "POST" and path == "/api/library/complete":
+            length = int(handler.headers.get("Content-Length", "0"))
+            if length < 1 or length > 5000:
+                _json(handler, {"error": "Invalid request."}, 400); return True
+            body = json.loads(handler.rfile.read(length).decode("utf-8"))
+            upload_id = str(body.get("upload_id", ""))
+            with _db() as conn:
+                row = conn.execute(
+                    "SELECT object_key, file_size_bytes, sha256 FROM library_upload WHERE upload_id=%s",
+                    (upload_id,)
+                ).fetchone()
+                if not row:
+                    _json(handler, {"error": "Upload record not found."}, 404); return True
+                head = _s3().head_object(Bucket=os.environ["LIBRARY_S3_BUCKET"], Key=row[0])
+                metadata = head.get("Metadata", {})
+                if int(head.get("ContentLength", -1)) != row[1] or metadata.get("sha256") != row[2]:
+                    conn.execute("UPDATE library_upload SET status='FAILED' WHERE upload_id=%s", (upload_id,))
+                    _json(handler, {"error": "Uploaded file size or checksum metadata did not match."}, 422); return True
+                conn.execute(
+                    "UPDATE library_upload SET status='STORED_PRIVATE', stored_at=NOW() WHERE upload_id=%s",
+                    (upload_id,)
+                )
+            _json(handler, {"ok": True, "upload_id": upload_id, "status": "STORED_PRIVATE",
+                "message": "PDF verified in private object storage. Text extraction is the next pipeline stage."})
+            return True
+        _json(handler, {"error": "Unknown library endpoint."}, 404)
+        return True
+    except Exception as exc:
+        message = str(exc)
+        if "NoSuchKey" in message or "404" in message:
+            _json(handler, {"error": "The PDF has not reached private storage yet. Upload it, then retry verification."}, 409)
+        else:
+            _json(handler, {"error": "Library request failed.", "detail": message[:500]}, 503)
+        return True
