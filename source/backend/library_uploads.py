@@ -107,20 +107,18 @@ def dispatch(handler, method, path):
             upload_id = str(uuid.uuid4())
             object_key = "private/library/" + upload_id + ".pdf"
             with _db() as conn:
-                try:
-                    conn.execute(
-                        "INSERT INTO library_upload "
-                        "(upload_id, original_filename, title, document_type, language_code, "
-                        "content_type, file_size_bytes, sha256, object_key, status) "
-                        "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'AWAITING_UPLOAD')",
-                        (upload_id, filename[:500], title, doc_type, language, content_type,
-                         size, sha256, object_key)
-                    )
-                except Exception as exc:
-                    if "unique" in str(exc).lower():
-                        _json(handler, {"error": "This exact PDF has already been registered (duplicate SHA-256)."}, 409)
-                        return True
-                    raise
+                inserted = conn.execute(
+                    "INSERT INTO library_upload "
+                    "(upload_id, original_filename, title, document_type, language_code, "
+                    "content_type, file_size_bytes, sha256, object_key, status) "
+                    "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,'AWAITING_UPLOAD') "
+                    "ON CONFLICT (sha256) DO NOTHING RETURNING upload_id",
+                    (upload_id, filename[:500], title, doc_type, language, content_type,
+                     size, sha256, object_key)
+                ).fetchone()
+                if not inserted:
+                    _json(handler, {"error": "This exact PDF has already been registered (duplicate SHA-256)."}, 409)
+                    return True
             url = _s3().generate_presigned_url(
                 "put_object",
                 Params={"Bucket": os.environ["LIBRARY_S3_BUCKET"], "Key": object_key,
@@ -150,6 +148,14 @@ def dispatch(handler, method, path):
                 if int(head.get("ContentLength", -1)) != row[1] or metadata.get("sha256") != row[2]:
                     conn.execute("UPDATE library_upload SET status='FAILED' WHERE upload_id=%s", (upload_id,))
                     _json(handler, {"error": "Uploaded file size or checksum metadata did not match."}, 422); return True
+                # Verify the actual object bytes, not only client-supplied metadata.
+                response = _s3().get_object(Bucket=os.environ["LIBRARY_S3_BUCKET"], Key=row[0])
+                digest = hashlib.sha256()
+                for chunk in iter(lambda: response["Body"].read(1024 * 1024), b""):
+                    digest.update(chunk)
+                if digest.hexdigest() != row[2]:
+                    conn.execute("UPDATE library_upload SET status='FAILED' WHERE upload_id=%s", (upload_id,))
+                    _json(handler, {"error": "The stored PDF checksum does not match the original file."}, 422); return True
                 conn.execute(
                     "UPDATE library_upload SET status='STORED_PRIVATE', stored_at=NOW() WHERE upload_id=%s",
                     (upload_id,)
