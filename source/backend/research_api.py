@@ -286,6 +286,16 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
         if dispatch_library_request(self, "GET", parsed.path): return
+        if parsed.path == "/api/classical/search":
+            try:
+                from classical_retrieval import retrieve
+                question=q.get("q",[""])[0].strip()
+                if not question or len(question)>500:
+                    return self.send_json({"error":"Query must be 1–500 characters."},400)
+                return self.send_json({"records":retrieve(question),"method":"initial lexical retrieval"})
+            except Exception:
+                return self.send_json({"error":"Classical retrieval temporarily unavailable."},503)
+
         try:
             with connect() as db:
                 if parsed.path == "/":
@@ -320,6 +330,12 @@ class Handler(BaseHTTPRequestHandler):
             with connect() as db:
                 found = search_records(db, question, 8)
                 context = {"search":found, "gaps":gap_report(db)}
+                try:
+                    from classical_retrieval import retrieve
+                    context["classical_sources"] = retrieve(question)
+                except Exception:
+                    context["classical_retrieval_note"] = "Classical retrieval unavailable; do not infer classical claims."
+
                 requested_plant = str(body.get("plant", "")).strip()
                 if requested_plant:
                     context["selected_plant_graph"] = graph_for_plant(db, requested_plant)
