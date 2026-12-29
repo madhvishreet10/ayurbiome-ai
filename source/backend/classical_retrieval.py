@@ -23,14 +23,14 @@ def retrieve(question,limit=12):
             terms.extend([key]+[v for v in variants if not re.search(r"[\u0900-\u097f]",v)])
     terms.extend(t for t in re.findall(r"[^\W_]+",q) if len(t)>=4 and t not in STOP)
     terms=list(dict.fromkeys(terms))[:20]
-    locs=re.findall(r"\b(?:ca|su)\.\d+\.\d+\.\d+[a-z]*",q)
+    locs=re.findall(r"\b(?:ca|su|ah)\.\d+\.\d+\.\d+[a-z]*",q)
     if not terms and not locs:return []
     with psycopg.connect(os.environ["LIBRARY_DATABASE_URL"],connect_timeout=5) as conn:
         conn.execute("SET LOCAL statement_timeout='5s'")
         rows=conn.execute("""SELECT p.text_content,s.source_locator,d.title,d.source_url,d.licence_name,d.licence_url,d.rights_notes
         FROM library_passage p JOIN library_document d ON d.document_id=p.document_id
         JOIN library_section s ON s.section_id=p.section_id
-        WHERE (d.document_id LIKE 'sarit-charaka-%%' OR d.document_id LIKE 'sarit-sushruta-%%') AND d.processing_status='EXTRACTED'
+        WHERE (d.document_id LIKE 'sarit-charaka-%%' OR d.document_id LIKE 'sarit-sushruta-%%' OR d.document_id LIKE 'sarit-hridaya-%%') AND d.processing_status='EXTRACTED'
         AND d.rights_status='OPEN_ACCESS_REUSE_ALLOWED'""").fetchall()
     ranked=[]
     for t,loc,title,url,lic,licurl,credit in rows:
