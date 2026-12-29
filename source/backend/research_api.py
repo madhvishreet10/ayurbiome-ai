@@ -360,5 +360,18 @@ if __name__ == "__main__":
         migration = os.path.join(HERE, "research_schema.sql")
         with open(migration, encoding="utf-8") as f:
             db.executescript(f.read())
+    # Initialize the separate knowledge database without disabling botanical search.
+    if os.environ.get("LIBRARY_DATABASE_URL"):
+        try:
+            import psycopg
+            from pathlib import Path
+            with psycopg.connect(os.environ["LIBRARY_DATABASE_URL"], connect_timeout=8) as library_db:
+                with library_db.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_xact_lock(742019)")
+                    for migration_file in sorted((Path(HERE) / "migrations" / "postgres").glob("*.sql")):
+                        cursor.execute(migration_file.read_text(encoding="utf-8"))
+            print("Library PostgreSQL migrations succeeded", flush=True)
+        except Exception as exc:
+            print("Library PostgreSQL migration failed: " + type(exc).__name__, flush=True)
     print(f"AyurBiome Research API listening on {HOST}:{PORT}; database={DB_PATH}")
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
