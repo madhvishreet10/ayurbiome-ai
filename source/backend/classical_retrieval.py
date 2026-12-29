@@ -9,6 +9,7 @@ ALIASES = {
  "dosha":["doṣa","दोष","dosha"], "jvara":["jvara","ज्वर","fever","बुखार"],
  "nidra":["nidrā","निद्रा","sleep","नींद"], "ahara":["āhāra","आहार","food","diet"],
  "rasayana":["rasāyana","रसायन","rejuvenation"], "ayurveda":["āyurveda","आयुर्वेद"],
+ "guna":["guṇa","गुण","properties","qualities"], "sthana":["sthāna","स्थान","location"], "karma":["karma","कर्म","functions"], "vriddhi":["vṛddhi","वृद्धि","increase"], "kshaya":["kṣaya","क्षय","depletion"],
  "dhatu":["dhātu","धातु"], "prameha":["prameha","प्रमेह"], "ojas":["ojas","ओज"],
 }
 STOP=set("what is the of in and explain tell me about how does are a an charaka samhita according to ka ki ke kya hai batao mein se".split())
@@ -38,5 +39,20 @@ def retrieve(question,limit=12):
         score=sum(1 for term in set(map(fold,terms)) if term in norm)
         if any(loc.lower().startswith(x) for x in locs):score+=100
         if score:ranked.append((score,loc,t,title,url,lic,licurl,credit))
-    ranked.sort(key=lambda r:-r[0])
+    ranked.sort(key=lambda r:(-r[0],r[1]))
+    comparative=any(x in q for x in ("compare","comparison","comparative","difference","तुलना","अंतर","acharya","आचार्य","brihat trayi","बृहत्"))
+    if comparative:
+        groups={}
+        for row in ranked:
+            groups.setdefault(row[3],[]).append(row)
+        balanced=[]
+        while len(balanced)<limit and any(groups.values()):
+            for group in groups.values():
+                if group and len(balanced)<limit:balanced.append(group.pop(0))
+        ranked=balanced
+    else:
+        requested=[]
+        for prefix,names in (("Ca.",("charaka","caraka","चरक")),("Su.",("sushruta","susruta","सुश्रुत")),("Ah.",("hridaya","hrdaya","हृदय","vagbhata","वाग्भट"))):
+            if any(name in q for name in names):requested.append(prefix)
+        if requested:ranked=[row for row in ranked if any(row[1].startswith(prefix) for prefix in requested)]
     return [{"text":t,"source_identifier":loc,"source_file":title,"source_url":url,"licence":lic,"licence_url":licurl,"attribution":credit,"evidence_type":"CLASSICAL_STATEMENT","retrieval":"lexical"} for score,loc,t,title,url,lic,licurl,credit in ranked[:limit]]
