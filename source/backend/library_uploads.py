@@ -65,12 +65,14 @@ def _db():
 
 def _s3():
     import boto3
+    from botocore.config import Config
     return boto3.client(
         "s3",
         endpoint_url=os.environ["LIBRARY_S3_ENDPOINT_URL"],
         aws_access_key_id=os.environ["LIBRARY_S3_ACCESS_KEY_ID"],
         aws_secret_access_key=os.environ["LIBRARY_S3_SECRET_ACCESS_KEY"],
         region_name=os.environ.get("LIBRARY_S3_REGION", "auto"),
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}, request_checksum_calculation="when_required", response_checksum_validation="when_required"),
     )
 
 def dispatch(handler, method, path):
@@ -140,8 +142,18 @@ def dispatch(handler, method, path):
                      size, sha256, object_key)
                 ).fetchone()
                 if not inserted:
-                    _json(handler, {"error": "This exact PDF has already been registered (duplicate SHA-256)."}, 409)
-                    return True
+                    existing = conn.execute(
+                        "SELECT upload_id, object_key, status, file_size_bytes FROM library_upload WHERE sha256=%s",
+                        (sha256,)
+                    ).fetchone()
+                    if not existing or existing[2] == "STORED_PRIVATE" or existing[3] != size:
+                        _json(handler, {"error": "PDF already stored or registration conflicts."}, 409)
+                        return True
+                    upload_id, object_key = str(existing[0]), existing[1]
+                    conn.execute(
+                        "UPDATE library_upload SET status='AWAITING_UPLOAD' WHERE upload_id=%s AND status!='STORED_PRIVATE'",
+                        (upload_id,)
+                    )
             url = _s3().generate_presigned_url(
                 "put_object",
                 Params={"Bucket": os.environ["LIBRARY_S3_BUCKET"], "Key": object_key,
