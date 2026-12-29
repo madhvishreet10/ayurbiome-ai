@@ -95,7 +95,11 @@ def dispatch(handler, method, path):
                 _json(handler, {"error":"Another ingestion is running."},409)
                 return True
             try:
-                _json(handler,ingest(path.rsplit("-",1)[1]))
+                try:
+                    _json(handler,ingest(path.rsplit("-",1)[1]))
+                except Exception as exc:
+                    print("Classical import failed:",path,type(exc).__name__,flush=True)
+                    _json(handler,{"error":"Classical import failed: "+type(exc).__name__},503)
             finally:
                 _INGEST_LOCK.release()
             return True
