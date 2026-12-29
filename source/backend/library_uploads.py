@@ -9,6 +9,9 @@ import json
 import os
 import re
 import uuid
+import threading
+
+_INGEST_LOCK = threading.Lock()
 from urllib.parse import urlparse
 
 MAX_UPLOAD_BYTES = 100 * 1024 * 1024
@@ -107,6 +110,49 @@ def dispatch(handler, method, path):
                  "language": r[4], "size_bytes": r[5], "sha256": r[6], "status": r[7],
                  "created_at": r[8].isoformat() if r[8] else None} for r in rows
             ]})
+            return True
+        if method == "GET" and path == "/api/library/ingestion-status":
+            with _db() as conn:
+                rows = conn.execute(
+                    "SELECT u.upload_id,u.title,d.processing_status,"
+                    "(SELECT count(*) FROM library_passage p WHERE p.document_id=d.document_id) "
+                    "FROM library_upload u LEFT JOIN library_document d ON d.document_id=u.upload_id::text "
+                    "WHERE u.status='STORED_PRIVATE' ORDER BY u.created_at DESC LIMIT 200"
+                ).fetchall()
+            _json(handler, {"documents":[{"upload_id":str(r[0]),"title":r[1],
+                "status":r[2] or "NOT_PROCESSED","passages":r[3]} for r in rows]})
+            return True
+        if method == "POST" and path == "/api/library/process":
+            import threading
+            from library_ingestion import ingest, ALLOWED_RIGHTS
+            length = int(handler.headers.get("Content-Length", "0"))
+            if not 0 < length <= 10000:
+                _json(handler, {"error":"Invalid request size."},400); return True
+            body = json.loads(handler.rfile.read(length))
+            upload_id = str(uuid.UUID(str(body.get("upload_id",""))))
+            rights = body.get("rights")
+            notes = str(body.get("rights_notes","")).strip()
+            if rights not in ALLOWED_RIGHTS or not notes or len(notes)>4000:
+                _json(handler, {"error":"Documented reuse rights are required."},400); return True
+            with _db() as conn:
+                row = conn.execute("SELECT status FROM library_upload WHERE upload_id=%s",(upload_id,)).fetchone()
+            if not row or row[0] != "STORED_PRIVATE":
+                _json(handler, {"error":"Verified upload required."},409); return True
+            if not _INGEST_LOCK.acquire(blocking=False):
+                _json(handler, {"error":"Another extraction is running. Try again later."},409); return True
+            def run():
+                try:
+                    ingest(upload_id,rights,notes)
+                except Exception as exc:
+                    print("Library extraction failed:",type(exc).__name__,flush=True)
+                finally:
+                    _INGEST_LOCK.release()
+            try:
+                threading.Thread(target=run,daemon=True).start()
+            except Exception:
+                _INGEST_LOCK.release()
+                raise
+            _json(handler, {"accepted":True,"message":"Extraction started; refresh status to check results."},202)
             return True
         if method == "POST" and path == "/api/library/upload-url":
             length = int(handler.headers.get("Content-Length", "0"))
