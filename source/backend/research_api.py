@@ -265,6 +265,26 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
     def do_GET(self):
         parsed = urlparse(self.path); q = parse_qs(parsed.query)
+        if parsed.path in ("/library-admin", "/library-admin.html"):
+            page = os.path.join(HERE, "..", "..", "public", "library-admin.html")
+            try:
+                with open(page, "r", encoding="utf-8") as f:
+                    html = f.read()
+                html = html.replace('id="api" value="https://ayurbiome-research-api-ynzb.onrender.com"', 'id="api" readonly value="https://ayurbiome-research-api-ynzb.onrender.com"')
+                html = html.replace("100 MB", "50 MB").replace("100*1024*1024", "50*1024*1024")
+                body = html.encode("utf-8")
+            except OSError:
+                return self.send_json({"error": "Library portal unavailable"}, 503)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if dispatch_library_request(self, "GET", parsed.path): return
         try:
             with connect() as db:
