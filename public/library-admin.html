@@ -49,7 +49,14 @@ progress{width:100%;height:12px;accent-color:var(--green);margin-top:12px}
 <label>Rights evidence (licence URL, edition and justification)</label><input id="rightsNotes" placeholder="Documented evidence required">
 <button id="process">Process PDF</button> <button id="processRefresh">Refresh extraction status</button>
 <p id="processMessage" aria-live="polite"></p><div id="processStatus"></div></section>
-</div></main>
+<section class="panel"><h2>Bulk PDF upload</h2>
+<p class="muted">Select multiple authorised PDFs. Files upload sequentially. Maximum 50 MB per file; storage quota still applies. Review document metadata and reuse rights before extraction.</p>
+<input id="batchFiles" type="file" multiple accept=".pdf,application/pdf">
+<label>Document type for this batch</label><select id="batchType"></select>
+<label>Language for this batch</label><input id="batchLanguage" value="und">
+<button id="batchStart">Upload selected PDFs</button>
+<p id="batchSummary" aria-live="polite"></p><div id="batchResults"></div>
+</section></div></main>
 <script>
 const $=id=>document.getElementById(id);let token="";
 function base(){return $("api").value.trim().replace(/\/+$/,"")}
@@ -85,5 +92,35 @@ $("process").onclick=async()=>{
  const d=await api("/api/library/process",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({upload_id:$("processDoc").value,rights:$("rights").value,rights_notes:$("rightsNotes").value.trim()})});
  $("processMessage").textContent=d.message;
  }catch(e){$("processMessage").textContent=e.message}finally{b.disabled=false}
+};
+$("batchType").innerHTML=$("type").innerHTML;
+$("batchType").value="OTHER";
+$("batchStart").onclick=async()=>{
+ const files=Array.from($("batchFiles").files);
+ if(!files.length){$("batchSummary").textContent="Select PDFs first.";return}
+ const button=$("batchStart");button.disabled=true;
+ $("batchResults").replaceChildren();
+ const kind=$("batchType").value,lang=$("batchLanguage").value.trim()||"und";
+ let ok=0,failed=0;
+ try{
+ for(const [i,f] of files.entries()){
+  const line=document.createElement("div");line.className="doc";$("batchResults").append(line);
+  const status=t=>line.textContent=f.name+" — "+t;
+  try{
+   if(!/\.pdf$/i.test(f.name)||!f.size||f.size>50*1024*1024)throw new Error("Invalid PDF or exceeds 50 MB");
+   status("Calculating checksum");
+   const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await f.arrayBuffer()))).map(x=>x.toString(16).padStart(2,"0")).join("");
+   const init=await api("/api/library/upload-url",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({filename:f.name,title:f.name.replace(/\.pdf$/i,""),document_type:kind,language_code:lang,content_type:"application/pdf",size_bytes:f.size,sha256:hash})});
+   status("Uploading");
+   const put=await fetch(init.upload_url,{method:"PUT",headers:init.required_headers,body:f});
+   if(!put.ok)throw new Error("Storage HTTP "+put.status);
+   status("Verifying");
+   await api("/api/library/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({upload_id:init.upload_id})});
+   ok++;status("Verified");
+  }catch(e){failed++;status("Not completed: "+e.message)}
+  $("batchSummary").textContent=(i+1)+"/"+files.length+" checked; "+ok+" verified; "+failed+" not completed.";
+ }
+ try{await refresh();await refreshExtraction()}catch(e){$("batchSummary").textContent+=" Status refresh failed: "+e.message}
+ }finally{button.disabled=false}
 };
 </script></body></html>
