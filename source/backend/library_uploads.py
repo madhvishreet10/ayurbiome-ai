@@ -89,6 +89,22 @@ def dispatch(handler, method, path):
         return True
     try:
         _config()
+        if method == "POST" and path == "/api/library/import-europe-pmc":
+            from import_europe_pmc_metadata import ingest
+            if not _INGEST_LOCK.acquire(blocking=False):
+                _json(handler, {"error":"Another ingestion is running."},409)
+                return True
+            try:
+                _json(handler,ingest())
+            except Exception as exc:
+                print("Europe PMC import failed:",type(exc).__name__,flush=True)
+                _json(handler,{"error":"Research import failed: "+type(exc).__name__},503)
+            finally:
+                _INGEST_LOCK.release()
+            return True
+        if method == "POST" and path == "/api/library/import-ayurvedadipika":
+            _json(handler,{"error":"Edition on hold pending licence clarification."},409)
+            return True
         if method == "POST" and path in ("/api/library/import-sangraha","/api/library/import-bhela","/api/library/import-chakradatta","/api/library/import-rasarnava","/api/library/import-rasayana","/api/library/import-rasaratna","/api/library/import-rasahridaya","/api/library/import-ayurvedadipika"):
             from import_sarit_catalog import ingest
             if not _INGEST_LOCK.acquire(blocking=False):
