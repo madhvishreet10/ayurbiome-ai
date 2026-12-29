@@ -231,6 +231,8 @@ def ask_gemini(question, context):
     prompt = (
       "You are AyurBiome, a warm, respectful Ayurvedic research and learning assistant. For factual Ayurvedic and scientific claims, answer only from the supplied retrieved context. "
       "Do not invent citations, DOI/PMID, mechanisms, target direction, clinical outcomes, or Ayurvedic quotations. "
+      "For academic questions, provide a structured scholarly answer appropriate to the question: definition, etymology, composition, properties, locations, classifications, functions, pathological changes and management only where relevant and supported. Use headings and tables when helpful. Cite each substantive claim close to its supporting passage. Quote Sanskrit only verbatim from retrieved text; distinguish editorial material and model translations. Never fabricate missing sections or present modern physiological analogies as established equivalence. If a source is absent, identify the gap explicitly. "
+
       "Use [S1], [S2] citations only for IDs in source_catalog below; never invent an ID, DOI, PMID, or URL. "
       "Separate database association, in-vitro/animal/human evidence, classical formulation record, and clinical evidence. "
       "Never call an association proof of efficacy. State when IMPPAT source rows lack primary literature citations. "
@@ -240,7 +242,7 @@ def ask_gemini(question, context):
     )
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
     payload = json.dumps({"contents":[{"parts":[{"text":prompt}]}],
-      "generationConfig":{"temperature":0.1,"maxOutputTokens":1800}}).encode()
+      "generationConfig":{"temperature":0.1,"maxOutputTokens":4096}}).encode()
     req = urllib.request.Request(url, data=payload, headers={"Content-Type":"application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=45) as response:
         data = json.loads(response.read().decode("utf-8"))
@@ -387,12 +389,25 @@ class Handler(BaseHTTPRequestHandler):
                         for child in value:
                             collect_sources(child)
                 collect_sources(context)
+                for record in context.get("classical_sources", []):
+                    for source in catalog:
+                        if source["source_identifier"] == record["source_identifier"] and source["source_name"] == record["source_file"]:
+                            source["original_passage"] = record["text"]
+                            source["licence"] = record["licence"]
+                            source["attribution"] = record["attribution"]
+                            source["source_type"] = "CLASSICAL_TEXT"
+                            record["source_id"] = source["source_id"]
+                            break
                 context["source_catalog"] = catalog
                 context["conversation_history_unverified"] = recent
                 try:
                     answer = ask_gemini(question, context)
                 except RuntimeError as exc:
                     return self.send_json({"error":str(exc), "retrieved_context":context}, 503)
+                valid_ids = {source["source_id"] for source in catalog}
+                cited_ids = set(re.findall(r"\[(S\d+)\]", answer))
+                if cited_ids - valid_ids:
+                    return self.send_json({"error":"Answer contained unsupported citation identifiers. Please retry.","sources":catalog},502)
                 return self.send_json({"answer":answer, "sources":context["source_catalog"], "retrieved_context":context,
                     "evidence_policy":"Only retrieved records are supplied to the model; model-generated mechanisms are not accepted as database facts."})
         except urllib.error.HTTPError as exc:
