@@ -31,7 +31,7 @@ def retrieve(question,limit=12):
         rows=conn.execute("""SELECT p.text_content,s.source_locator,d.title,d.source_url,d.licence_name,d.licence_url,d.rights_notes
         FROM library_passage p JOIN library_document d ON d.document_id=p.document_id
         JOIN library_section s ON s.section_id=p.section_id
-        WHERE (d.document_id LIKE 'sarit-charaka-%%' OR d.document_id LIKE 'sarit-sushruta-%%' OR d.document_id LIKE 'sarit-hridaya-%%') AND d.processing_status='EXTRACTED'
+        WHERE (d.document_id LIKE 'sarit-charaka-%%' OR d.document_id LIKE 'sarit-sushruta-%%' OR d.document_id LIKE 'sarit-hridaya-%%' OR d.document_id LIKE 'sarit-sangraha-%%' OR d.document_id LIKE 'sarit-bhela-%%' OR d.document_id LIKE 'sarit-chakradatta-%%') AND d.processing_status='EXTRACTED'
         AND d.rights_status='OPEN_ACCESS_REUSE_ALLOWED'""").fetchall()
     ranked=[]
     for t,loc,title,url,lic,licurl,credit in rows:
