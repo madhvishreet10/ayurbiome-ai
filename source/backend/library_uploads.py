@@ -89,8 +89,10 @@ def dispatch(handler, method, path):
         return True
     try:
         _config()
-        if method == "POST" and path in ("/api/library/import-charaka","/api/library/import-sushruta"):
-            if path.endswith("sushruta"):
+        if method == "POST" and path in ("/api/library/import-charaka","/api/library/import-sushruta","/api/library/import-hridaya"):
+            if path.endswith("hridaya"):
+                from import_sarit_hridaya import ingest
+            elif path.endswith("sushruta"):
                 from import_sarit_sushruta import ingest
             else:
                 from import_sarit_charaka import ingest
