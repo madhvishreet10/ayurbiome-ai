@@ -42,6 +42,13 @@ progress{width:100%;height:12px;accent-color:var(--green);margin-top:12px}
 <div class="notice">Limit: 100 MB per PDF. This first release stores and verifies the original PDF. OCR, chapter extraction and search indexing are separate next steps. Only upload documents you are authorised to store.</div>
 </section>
 <section class="panel"><div class="row"><h2 style="flex:2">Uploaded documents</h2><button id="refresh" style="flex:0 0 auto">Refresh</button></div><div id="documents" class="muted">No list loaded.</div></section>
+<section class="panel"><h2>Knowledge extraction</h2>
+<p class="muted">Only process documents with verified public-domain or open reuse rights. A private upload alone does not establish permission.</p>
+<label>Verified PDF</label><select id="processDoc"></select>
+<label>Reuse rights</label><select id="rights"><option value="">Select verified rights</option><option value="PUBLIC_DOMAIN">Public domain</option><option value="OPEN_ACCESS_REUSE_ALLOWED">Open licence allowing reuse</option></select>
+<label>Rights evidence (licence URL, edition and justification)</label><input id="rightsNotes" placeholder="Documented evidence required">
+<button id="process">Process PDF</button> <button id="processRefresh">Refresh extraction status</button>
+<p id="processMessage" aria-live="polite"></p><div id="processStatus"></div></section>
 </div></main>
 <script>
 const $=id=>document.getElementById(id);let token="";
@@ -62,4 +69,21 @@ $("progress").value=85;msg("Verifying uploaded file and checksum…");
 await api("/api/library/complete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({upload_id:init.upload_id})});
 $("progress").value=100;msg("Success: PDF is stored privately and verified. OCR/indexing is not yet run.","success");$("file").value="";await refresh();
 }catch(e){msg(e.message,"error")}finally{b.disabled=false}}
+async function refreshExtraction(){
+ const d=await api("/api/library/ingestion-status");
+ const selected=$("processDoc").value;
+ $("processDoc").innerHTML=d.documents.map(x=>'<option value="'+escapeHtml(x.upload_id)+'">'+escapeHtml(x.title)+'</option>').join("");
+ if(d.documents.some(x=>x.upload_id===selected))$("processDoc").value=selected;
+ $("processStatus").innerHTML=d.documents.map(x=>'<div class="doc"><b>'+escapeHtml(x.title)+'</b><div>'+escapeHtml(x.status)+' · '+Number(x.passages)+' passages</div></div>').join("")||"No verified PDFs.";
+}
+$("processRefresh").onclick=()=>refreshExtraction().catch(e=>$("processMessage").textContent=e.message);
+$("login").addEventListener("click",async()=>{try{await refreshExtraction()}catch(e){$("processMessage").textContent=e.message}});
+$("process").onclick=async()=>{
+ const b=$("process");b.disabled=true;
+ try{
+ if(!$("processDoc").value||!$("rights").value||!$("rightsNotes").value.trim())throw new Error("Select a verified PDF and document its reuse rights.");
+ const d=await api("/api/library/process",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({upload_id:$("processDoc").value,rights:$("rights").value,rights_notes:$("rightsNotes").value.trim()})});
+ $("processMessage").textContent=d.message;
+ }catch(e){$("processMessage").textContent=e.message}finally{b.disabled=false}
+};
 </script></body></html>
