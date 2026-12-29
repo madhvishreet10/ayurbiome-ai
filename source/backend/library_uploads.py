@@ -89,6 +89,17 @@ def dispatch(handler, method, path):
         return True
     try:
         _config()
+        if method == "POST" and path == "/api/library/import-charaka":
+            from import_sarit_charaka import ingest
+            if not _INGEST_LOCK.acquire(blocking=False):
+                _json(handler, {"error":"Another ingestion is running."},409)
+                return True
+            try:
+                result = ingest()
+                _json(handler,result)
+            finally:
+                _INGEST_LOCK.release()
+            return True
         if method == "GET" and path == "/api/library/status":
             with _db() as conn:
                 row = conn.execute(
