@@ -89,7 +89,7 @@ def dispatch(handler, method, path):
         return True
     try:
         _config()
-        if method == "POST" and path in ("/api/library/import-sangraha","/api/library/import-bhela","/api/library/import-chakradatta"):
+        if method == "POST" and path in ("/api/library/import-sangraha","/api/library/import-bhela","/api/library/import-chakradatta","/api/library/import-rasarnava","/api/library/import-rasayana","/api/library/import-rasaratna","/api/library/import-rasahridaya","/api/library/import-ayurvedadipika"):
             from import_sarit_catalog import ingest
             if not _INGEST_LOCK.acquire(blocking=False):
                 _json(handler, {"error":"Another ingestion is running."},409)
