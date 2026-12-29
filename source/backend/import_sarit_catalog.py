@@ -7,6 +7,12 @@ import subprocess
 import json
 
 SOURCES = {
+ "rasarnava": ("rasarnava.xml","9ff57a973bab392d2d59268638a86e06d0110367","Rasārṇava","Ray and Kaviratna 1910","4.0","Oliver Hellwig and SARIT; Digital Corpus of Sanskrit"),
+ "rasayana": ("nityanatha-rasaratnakara-rasayanakhanda.xml","6a4de695e260cdf629206cbc3153d2dcb8196ef6","Rasaratnākara — Rasāyanakhaṇḍa","1939, fourth part only","4.0","SARIT and Dagmar Wujastyk 2017–2018; AyurYog; Liudmila Olalde and Dominik Wujastyk"),
+ "rasaratna": ("vagbhata-rasaratnasamuccaya-comms.xml","d18fdad6cfdf54930f3a89fb4601e2bb448e04e5","Rasaratnasamuccaya with commentaries","1927 edition; mixed base and commentary","3.0","Oliver Hellwig; SARIT; Dominik Wujastyk; Aurorachana; Liudmila Olalde; AyurYog ERC grant 639363"),
+ "rasahridaya": ("govindabhagavatpada-rasahrdayatantra.xml","b03dd6c2baf631a029e6495982945359da299a08","Rasahṛdayatantra with Mugdhāvabodhinī","1989 edition; mixed base and commentary","4.0","SARIT 2016–2018; Oliver Hellwig"),
+ "ayurvedadipika": ("cakrapanidatta-ayurvedadipika.xml","fd1fa50b99f6baa8f7868e1f56663b2ff5c0b3ca","Charaka with Āyurvedadīpikā","1981 edition; mixed base and commentary","4.0","SARIT; anonymous transcription edited by Dominik Wujastyk"),
+
  "sangraha": ("astangasangraha.xml","75a5467d45efd89b4131c5f693eeccaa9f8d5208","Aṣṭāṅgasaṅgraha","Āṭhavale 1980, without Indu commentary","3.0","SARIT 2014–2018; anonymous transcription; Jinkyoung Choi and Liudmila Olalde"),
  "bhela": ("bhelasamhita.xml","8b4c99c39aabf9304023ec98937fcafb35e99169","Bhelasaṃhitā","Sastri and Sarma 1977","3.0","Tsutomu Yamashita transcription; Dominik Wujastyk TEI encoding; SARIT"),
  "chakradatta": ("cakradatta.xml","2d32b3bda84ad736d0e967d8693c353375b554f9","Cakradatta","Hariprasada Sharma 1893, without commentary","4.0","SARIT and Dagmar Wujastyk 2018; Aurorachana data entry; Liudmila Olalde TEI; AyurYog EU grant 639363")
