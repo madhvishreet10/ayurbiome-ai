@@ -20,7 +20,7 @@ SOURCES = {
 NS = "{http://www.tei-c.org/ns/1.0}"
 XMLID = "{http://www.w3.org/XML/1998/namespace}id"
 
-def parse(raw,BLOB):
+def parse(raw,BLOB,repair_ids=False):
     if hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()!=BLOB:
         raise ValueError("Source version changed; review before import")
     root=ET.fromstring(raw)
@@ -31,8 +31,11 @@ def parse(raw,BLOB):
     for el in body.iter():
         if el.tag not in (NS+"p",NS+"l",NS+"ab"): continue
         loc=el.get(XMLID,"")
-        if not loc: loc="generated-"+str(len(rows)+1)
-        if loc in seen: raise ValueError("Duplicate verse identifier")
+        if repair_ids:
+            loc = (loc or "unlabelled") + "@passage-" + str(len(rows)+1)
+        else:
+            if not loc: loc="generated-"+str(len(rows)+1)
+            if loc in seen: raise ValueError("Duplicate verse identifier")
         seen.add(loc)
         # Retain original mixed content including editorial notes and labels.
         value=" ".join("".join(el.itertext()).split())
@@ -50,7 +53,7 @@ def ingest(key):
     with urllib.request.urlopen(URL,timeout=60) as response:
         raw=response.read(30_000_001)
     if len(raw)>30_000_000: raise ValueError("Source exceeds limit")
-    rows=parse(raw,BLOB)
+    rows=parse(raw,BLOB,key in {"rasarnava","rasahridaya","ayurvedadipika"})
     sha=hashlib.sha256(raw).hexdigest()
     with psycopg.connect(os.environ["LIBRARY_DATABASE_URL"],connect_timeout=8) as conn:
         conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))",(DOC,))
