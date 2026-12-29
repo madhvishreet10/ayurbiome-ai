@@ -89,6 +89,16 @@ def dispatch(handler, method, path):
         return True
     try:
         _config()
+        if method == "POST" and path in ("/api/library/import-sangraha","/api/library/import-bhela","/api/library/import-chakradatta"):
+            from import_sarit_catalog import ingest
+            if not _INGEST_LOCK.acquire(blocking=False):
+                _json(handler, {"error":"Another ingestion is running."},409)
+                return True
+            try:
+                _json(handler,ingest(path.rsplit("-",1)[1]))
+            finally:
+                _INGEST_LOCK.release()
+            return True
         if method == "POST" and path in ("/api/library/import-charaka","/api/library/import-sushruta","/api/library/import-hridaya"):
             if path.endswith("hridaya"):
                 from import_sarit_hridaya import ingest
