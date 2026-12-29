@@ -1,0 +1,213 @@
+{
+  "collection": "Nighantu acquisition candidates",
+  "note": "Working list from prior acquisition discussion; individual titles, editions and rights require verification. No full text acquired by this registry.",
+  "records": [
+    {
+      "title": "Abhidhanamanjari",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Abhidhanaratnamala",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Amarakosha",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Ashtanga Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Kaiyadeva Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Chamatkara Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Dravyaguna Sangraha",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Dhanvantari Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Nighantu Shesha",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Paryayaratnamala",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Bhavaprakasha Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Madanapala Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Madanadi Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Madhava Dravyaguna",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Raja Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Rajavallabha Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Laghu Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Shabdachandrika",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Shivakosha",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Sarasvati Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Siddhamantra",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Siddhasara Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Shodhala Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Saushruta Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    },
+    {
+      "title": "Hridayadipaka Nighantu",
+      "collection_url": "https://niimh.res.in/ebooks/e-Nighantu/?con=pf&mod=home",
+      "status": "DISCOVERED",
+      "rights_status": "UNKNOWN",
+      "full_text_acquired": false,
+      "edition": null
+    }
+  ],
+  "other_sources": [
+    {
+      "url": "https://huggingface.co/datasets/AgeAyurveda/nighantu",
+      "status": "PROVENANCE_REVIEW_REQUIRED",
+      "rights_status": "UNKNOWN"
+    }
+  ]
+}
