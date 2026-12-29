@@ -89,8 +89,11 @@ def dispatch(handler, method, path):
         return True
     try:
         _config()
-        if method == "POST" and path == "/api/library/import-charaka":
-            from import_sarit_charaka import ingest
+        if method == "POST" and path in ("/api/library/import-charaka","/api/library/import-sushruta"):
+            if path.endswith("sushruta"):
+                from import_sarit_sushruta import ingest
+            else:
+                from import_sarit_charaka import ingest
             if not _INGEST_LOCK.acquire(blocking=False):
                 _json(handler, {"error":"Another ingestion is running."},409)
                 return True
