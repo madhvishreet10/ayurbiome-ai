@@ -311,8 +311,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not question or len(question)>500:
                     return self.send_json({"error":"Query must be 1–500 characters."},400)
                 return self.send_json({"records":retrieve(question),"method":"initial lexical retrieval"})
-            except Exception:
-                return self.send_json({"error":"Classical retrieval temporarily unavailable."},503)
+            except Exception as exc:
+                print("Classical search failed:",type(exc).__name__,flush=True)
+                return self.send_json({"error":"Classical retrieval failed: "+type(exc).__name__},503)
 
         try:
             with connect() as db:
