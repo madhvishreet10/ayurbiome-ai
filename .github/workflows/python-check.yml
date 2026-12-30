@@ -4,6 +4,7 @@ name: AyurBiome Builder Validation
   push:
     branches:
       - main
+      - integration-block6-7
     paths:
       - 'source/backend/**'
       - '.github/workflows/**'
@@ -55,6 +56,12 @@ jobs:
           BLOCK6_TEST_DSN: postgresql://postgres:postgres@localhost:5432/postgres
           BLOCK6_NOISE: "10000"
         run: python source/backend/test_block6.py
+
+      - name: Test Block 7 evidence and curation
+        working-directory: source/backend
+        env:
+          BLOCK7_TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+        run: python -m unittest -v test_evidence_intelligence test_study_assessment test_reviewed_study_store
 
       - name: Upload validated SQLite database
         uses: actions/upload-artifact@v4
