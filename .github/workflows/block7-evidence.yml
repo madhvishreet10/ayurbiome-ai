@@ -1,0 +1,37 @@
+name: Block 7 evidence tests
+on:
+  push:
+    branches: [block7-evidence-intelligence]
+  pull_request:
+    paths:
+      - 'source/backend/evidence_intelligence.py'
+      - 'source/backend/test_evidence_intelligence.py'
+      - 'source/backend/research_api.py'
+      - 'source/backend/study_assessment.py'
+      - 'source/backend/test_study_assessment.py'
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: block7
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile research_api.py evidence_intelligence.py study_assessment.py
+        working-directory: source/backend
+      - run: python -m unittest -v test_evidence_intelligence test_study_assessment
+        working-directory: source/backend
+      - run: pip install 'psycopg[binary]>=3.1,<4'
+      - run: python -m unittest -v test_reviewed_study_store
+        working-directory: source/backend
+        env:
+          BLOCK7_TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/block7
