@@ -1,0 +1,21 @@
+name: Block 7 evidence tests
+on:
+  push:
+    branches: [block7-evidence-intelligence]
+  pull_request:
+    paths:
+      - 'source/backend/evidence_intelligence.py'
+      - 'source/backend/test_evidence_intelligence.py'
+      - 'source/backend/research_api.py'
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile research_api.py evidence_intelligence.py
+        working-directory: source/backend
+      - run: python -m unittest -v test_evidence_intelligence
+        working-directory: source/backend
