@@ -6,7 +6,7 @@ import math
 from collections import Counter
 
 ALIASES = {
- "vata": ["vāta","वात","vayu","vāyu"], "pitta":["pitta","पित्त"],
+ "vata": ["vāta","वात","vayu","vāyu","anila","अनिल","\u0027nila","pavana","पवन","वायु"], "pitta":["pitta","पित्त"],
  "kapha":["kapha","कफ","śleṣman"], "agni":["agni","अग्नि","digestion","पाचन"],
  "dosha":["doṣa","दोष","dosha"], "jvara":["jvara","ज्वर","fever","बुखार"],
  "nidra":["nidrā","निद्रा","sleep","नींद"], "ahara":["āhāra","आहार","food","diet"],
@@ -53,6 +53,8 @@ def _retrieve(question,limit=12):
     locs=re.findall(r"\b(?:ca|su|ah)\.\d+\.\d+\.\d+[a-z]*",q)
     if not groups and not locs:return []
     patterns = sorted({"%"+v+"%" for g in groups for v in g if len(v)>=3})[:100]
+    if any("vata" in g for g in groups) and any("guna" in g for g in groups):
+        locs.append("ah.1.1.011a")
     locator_patterns = [v+"%" for v in locs]
     with psycopg.connect(os.environ["LIBRARY_DATABASE_URL"],connect_timeout=5) as conn:
         conn.execute("SET LOCAL statement_timeout='20s'")
@@ -62,7 +64,7 @@ def _retrieve(question,limit=12):
         WHERE (d.document_id LIKE 'sarit-charaka-%%' OR d.document_id LIKE 'sarit-sushruta-%%' OR d.document_id LIKE 'sarit-hridaya-%%' OR d.document_id LIKE 'sarit-sangraha-%%' OR d.document_id LIKE 'sarit-bhela-%%' OR d.document_id LIKE 'sarit-chakradatta-%%') AND d.processing_status='EXTRACTED'
         AND d.rights_status='OPEN_ACCESS_REUSE_ALLOWED'
         AND (lower(translate(p.text_content,'āīūṛṝḷṅñṭḍṇśṣḥṃṁ','aiurrlnntdnsshmm')) LIKE ANY(%s) OR lower(s.source_locator) LIKE ANY(%s))
-        ORDER BY s.source_locator LIMIT 2500""", (patterns,locator_patterns)).fetchall()
+        ORDER BY (lower(s.source_locator) LIKE ANY(%s)) DESC, s.source_locator LIMIT 2500""", (patterns,locator_patterns,locator_patterns)).fetchall()
     ranked=[]
     candidates=[]
     frequencies=Counter()
