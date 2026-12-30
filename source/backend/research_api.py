@@ -356,7 +356,9 @@ class Handler(BaseHTTPRequestHandler):
                     term = q.get("plant", q.get("plant_id", [""]))[0]
                     return self.send_json(graph_for_plant(db, term))
                 if parsed.path == "/api/evidence":
-                    return self.send_json({"records": evidence_for(db, {k:v[0] for k,v in q.items()})})
+                    from evidence_intelligence import summarize_evidence
+                    records = evidence_for(db, {k:v[0] for k,v in q.items()})
+                    return self.send_json({"records": records, "evidence_summary": summarize_evidence(records)})
                 if parsed.path == "/api/gaps":
                     return self.send_json(gap_report(db))
                 return self.send_json({"error":"Not found"}, 404)
