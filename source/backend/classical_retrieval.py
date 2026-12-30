@@ -1,7 +1,9 @@
-"""Initial curated-source lexical retrieval, not semantic or clinical validation."""
+"""Concept-expanded lexical retrieval; not embedding-based semantic search."""
 import os
 import re
 import unicodedata
+import math
+from collections import Counter
 
 ALIASES = {
  "vata": ["vāta","वात","vayu","vāyu"], "pitta":["pitta","पित्त"],
@@ -12,20 +14,44 @@ ALIASES = {
  "guna":["guṇa","गुण","properties","qualities"], "sthana":["sthāna","स्थान","location"], "karma":["karma","कर्म","functions"], "vriddhi":["vṛddhi","वृद्धि","increase"], "kshaya":["kṣaya","क्षय","depletion"],
  "dhatu":["dhātu","धातु"], "prameha":["prameha","प्रमेह"], "ojas":["ojas","ओज"],
 }
+ALIASES.update({
+ "prakriti":["prakṛti","प्रकृति","constitution","body type"],
+ "vikriti":["vikṛti","विकृति","imbalance"],
+ "ama":["āma","आम"], "srotas":["srotas","स्रोतस","channels"],
+ "bala":["bala","बल","strength"], "vyadhi":["vyādhi","व्याधि","disease"],
+ "nidana":["nidāna","निदान","etiology","causes"],
+ "lakshana":["lakṣaṇa","लक्षण","symptoms","signs"],
+ "chikitsa":["cikitsā","चिकित्सा","treatment","management"],
+ "rasa":["rasa","रस","taste"], "virya":["vīrya","वीर्य","potency"],
+ "vipaka":["vipāka","विपाक"], "panchakarma":["pañcakarma","पंचकर्म","पञ्चकर्म"],
+ "basti":["basti","vasti","बस्ति","वस्ति"], "shotha":["śotha","शोथ","swelling"],
+ "tvak":["tvak","tvac","त्वक्","skin","त्वचा"],
+ "rakta":["rakta","रक्त","blood"], "medas":["medas","meda","मेद"],
+ "anulomana":["anulomana","अनुलोमन"], "prana":["prāṇa","प्राण"],
+ "udana":["udāna","उदान"], "samana":["samāna","समान"],
+ "vyana":["vyāna","व्यान"], "apana":["apāna","अपान"],
+})
 STOP=set("what is the of in and explain tell me about how does are a an charaka samhita according to ka ki ke kya hai batao mein se".split())
 def fold(s):
     return "".join(c for c in unicodedata.normalize("NFD",s.lower()) if not unicodedata.combining(c)) if s.isascii() or not re.search(r"[\u0900-\u097f]",s) else s.lower()
+def concept_groups(question):
+    q = fold(question)
+    groups = []
+    for key, variants in ALIASES.items():
+        forms = {fold(v) for v in [key]+variants}
+        if any(re.search(r"(?<!\\w)"+re.escape(v)+r"(?!\\w)",q) for v in forms):
+            groups.append(forms)
+    for word in re.findall(r"[^\\W_]+",q):
+        if len(word)>=4 and word not in STOP and not any(word in g for g in groups):
+            groups.append({word})
+    return groups[:16]
+
 def retrieve(question,limit=12):
     import psycopg
     q=question.lower()
-    terms=[]
-    for key, variants in ALIASES.items():
-        if any(v in q or fold(v) in fold(q) for v in [key]+variants):
-            terms.extend([key]+[v for v in variants if not re.search(r"[\u0900-\u097f]",v)])
-    terms.extend(t for t in re.findall(r"[^\W_]+",q) if len(t)>=4 and t not in STOP)
-    terms=list(dict.fromkeys(terms))[:20]
+    groups=concept_groups(question)
     locs=re.findall(r"\b(?:ca|su|ah)\.\d+\.\d+\.\d+[a-z]*",q)
-    if not terms and not locs:return []
+    if not groups and not locs:return []
     with psycopg.connect(os.environ["LIBRARY_DATABASE_URL"],connect_timeout=5) as conn:
         conn.execute("SET LOCAL statement_timeout='5s'")
         rows=conn.execute("""SELECT p.text_content,s.source_locator,d.title,d.source_url,d.licence_name,d.licence_url,d.rights_notes
@@ -34,11 +60,20 @@ def retrieve(question,limit=12):
         WHERE (d.document_id LIKE 'sarit-charaka-%%' OR d.document_id LIKE 'sarit-sushruta-%%' OR d.document_id LIKE 'sarit-hridaya-%%' OR d.document_id LIKE 'sarit-sangraha-%%' OR d.document_id LIKE 'sarit-bhela-%%' OR d.document_id LIKE 'sarit-chakradatta-%%') AND d.processing_status='EXTRACTED'
         AND d.rights_status='OPEN_ACCESS_REUSE_ALLOWED'""").fetchall()
     ranked=[]
+    candidates=[]
+    frequencies=Counter()
     for t,loc,title,url,lic,licurl,credit in rows:
         norm=fold(t)
-        score=sum(1 for term in set(map(fold,terms)) if term in norm)
-        if any(loc.lower().startswith(x) for x in locs):score+=100
-        if score:ranked.append((score,loc,t,title,url,lic,licurl,credit))
+        matched=[i for i,g in enumerate(groups) if any(v in norm for v in g)]
+        frequencies.update(matched)
+        exact=any((loc or "").lower().startswith(x) for x in locs)
+        if matched or exact:
+            candidates.append((matched,exact,loc or "",t,title,url,lic,licurl,credit))
+    for matched,exact,loc,t,title,url,lic,licurl,credit in candidates:
+        score=sum(1+math.log((len(rows)+1)/(frequencies[i]+1)) for i in matched)
+        score*=1+len(matched)/max(1,len(groups))
+        if exact:score+=1000
+        ranked.append((score,loc,t,title,url,lic,licurl,credit))
     ranked.sort(key=lambda r:(-r[0],r[1]))
     comparative=any(x in q for x in ("compare","comparison","comparative","difference","तुलना","अंतर","acharya","आचार्य","brihat trayi","बृहत्"))
     if comparative:
@@ -55,4 +90,4 @@ def retrieve(question,limit=12):
         for prefix,names in (("Ca.",("charaka","caraka","चरक")),("Su.",("sushruta","susruta","सुश्रुत")),("Ah.",("hridaya","hrdaya","हृदय","vagbhata","वाग्भट"))):
             if any(name in q for name in names):requested.append(prefix)
         if requested:ranked=[row for row in ranked if any(row[1].startswith(prefix) for prefix in requested)]
-    return [{"text":t,"source_identifier":loc,"source_file":title,"source_url":url,"licence":lic,"licence_url":licurl,"attribution":credit,"evidence_type":"CLASSICAL_STATEMENT","retrieval":"lexical"} for score,loc,t,title,url,lic,licurl,credit in ranked[:limit]]
+    return [{"text":t,"source_identifier":loc,"source_file":title,"source_url":url,"licence":lic,"licence_url":licurl,"attribution":credit,"evidence_type":"CLASSICAL_STATEMENT","retrieval":"concept_expanded_lexical"} for score,loc,t,title,url,lic,licurl,credit in ranked[:limit]]
