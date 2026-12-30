@@ -46,7 +46,7 @@ def concept_groups(question):
             groups.append({word})
     return groups[:16]
 
-def retrieve(question,limit=12):
+def _retrieve(question,limit=12):
     import psycopg
     q=question.lower()
     groups=concept_groups(question)
@@ -91,3 +91,31 @@ def retrieve(question,limit=12):
             if any(name in q for name in names):requested.append(prefix)
         if requested:ranked=[row for row in ranked if any(row[1].startswith(prefix) for prefix in requested)]
     return [{"text":t,"source_identifier":loc,"source_file":title,"source_url":url,"licence":lic,"licence_url":licurl,"attribution":credit,"evidence_type":"CLASSICAL_STATEMENT","retrieval":"concept_expanded_lexical"} for score,loc,t,title,url,lic,licurl,credit in ranked[:limit]]
+
+def retrieve(question, limit=12):
+    """Diversify results across requested academic facets in a single retrieval."""
+    limit=max(1,min(int(limit),24))
+    pool=_retrieve(question, min(24,limit*2))
+    groups=concept_groups(question)
+    if len(groups)<2 or not pool:
+        return pool[:limit]
+    # Preserve explicit locator and comparative ranking.
+    q=question.lower()
+    if re.search(r"\b(?:ca|su|ah)\.\d+",q) or any(x in q for x in ("compare","comparison","difference","तुलना","अंतर","acharya","आचार्य","brihat trayi","बृहत्")):
+        return pool[:limit]
+    selected=[]
+    covered=set()
+    remaining=list(enumerate(pool))
+    while remaining and len(selected)<limit:
+        def priority(pair):
+            rank,record=pair
+            norm=fold(record["text"])
+            matches={i for i,g in enumerate(groups) if any(v in norm for v in g)}
+            return (len(matches-covered), -rank)
+        best=max(remaining,key=priority)
+        remaining.remove(best)
+        record=best[1]
+        norm=fold(record["text"])
+        covered.update(i for i,g in enumerate(groups) if any(v in norm for v in g))
+        selected.append(record)
+    return selected
