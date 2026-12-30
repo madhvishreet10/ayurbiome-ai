@@ -257,6 +257,9 @@ def grounded(answer, catalog):
     """Conservative format and evidence checks, not an entailment classifier."""
     if not isinstance(answer, str) or not answer.strip():
         return False
+    from citation_authenticity import validate_provenance
+    if not validate_provenance(answer, catalog):
+        return False
     valid = {s["source_id"] for s in catalog}
     if re.search(r"https?://|www\.|\b(?:doi|pmid|10\.\d{4,}/|(?:ca|ah|su|bs)\.\d|as\.[a-z]+\.\d|generated-\d|S\d+\b(?!\]))|"
                  r"\b(?:cures?|clinically proven|guaranteed|proves? efficacy|will heal)\b|"
