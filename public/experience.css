@@ -1,0 +1,266 @@
+body {
+  display: grid;
+  grid-template-columns: 254px minmax(0, 1fr);
+  height: 100dvh;
+  overflow: hidden;
+  --muted: #526459;
+}
+aside {
+  background: var(--forest);
+  padding: 26px 16px;
+  overflow: auto;
+  color: white;
+}
+.brand {
+  color: white;
+  text-decoration: none;
+  display: block;
+  margin: 0 8px 26px;
+}
+aside button,
+#examples button {
+  text-align: left;
+  width: 100%;
+  margin: 3px 0;
+}
+aside button {
+  background: transparent;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  font-weight: 400;
+}
+aside button:hover,
+aside button[aria-current="true"] {
+  background: #345844;
+}
+#newChat {
+  background: #f6edda;
+  color: var(--forest);
+  font-weight: 600;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+aside summary,
+small {
+  color: #eacf91;
+  letter-spacing: 0.09em;
+  font-size: 12px;
+  text-transform: uppercase;
+  padding: 20px 8px 10px;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  padding: 0 4%;
+  margin: 0 auto;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--forest);
+  font-size: 14px;
+  padding: 14px 0;
+}
+#timeline {
+  overflow: auto;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#messages,
+#composer,
+#welcome {
+  max-width: 760px;
+  margin: auto;
+  width: 100%;
+}
+#welcome {
+  padding: clamp(24px, 11vh, 120px) 4px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+small {
+  color: #815c20;
+}
+h1 {
+  font: normal clamp(30px, 4vw, 46px) Georgia;
+  margin: 14px auto;
+}
+#examples {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 32px auto;
+}
+#examples button {
+  background: white;
+  color: var(--green);
+  border: 1px solid var(--line);
+  padding: 17px;
+  font-weight: 500;
+}
+button:hover,
+#examples button:hover {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+#composer {
+  background: white;
+  padding: 10px 14px;
+  border: 1px solid #cec8bb;
+  border-radius: 20px;
+  box-shadow: 0 6px 24px #1b3b2b0d;
+}
+#question {
+  min-height: 50px;
+  max-height: 20vh;
+  border: 0;
+  resize: none;
+  padding: 6px;
+  font-size: 16px;
+}
+#composer .bar {
+  padding: 0;
+  font-size: 13px;
+}
+.fine {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 10px;
+}
+article {
+  line-height: 1.85;
+  font-size: 16px;
+  padding: 16px 3px 28px;
+}
+article h1 {
+  font-size: 24px;
+}
+article details {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.user {
+  background: #e5ede5;
+  margin: 12px 0 12px auto;
+  padding: 12px 18px;
+  border-radius: 18px;
+  width: fit-content;
+  max-width: 88%;
+}
+.user,
+pre,
+.passage {
+  white-space: pre-wrap;
+}
+.cite {
+  background: #e5ede5;
+  color: var(--forest);
+  padding: 0 5px;
+  font-size: 13px;
+}
+dialog {
+  width: min(940px, 96%);
+  border: none;
+  border-radius: 18px;
+  background: var(--ivory);
+  padding: 24px;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #10271dd1;
+}
+#settings {
+  max-width: 520px;
+}
+.close {
+  float: right;
+  margin-bottom: 14px;
+}
+label,
+select {
+  display: block;
+  margin: 12px 0;
+}
+select {
+  font: inherit;
+  padding: 9px;
+  width: 100%;
+}
+#failure,
+#erase {
+  color: #992e22;
+}
+#erase {
+  background: #ffeede;
+}
+:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #b58d3d;
+  outline-offset: -3px;
+}
+@media (max-width: 760px) {
+  body {
+    display: flex;
+    flex-direction: column;
+  }
+  aside {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 6px;
+    max-height: 45dvh;
+    flex-shrink: 0;
+  }
+  aside button,
+  aside summary {
+    width: auto;
+    font-size: 13px;
+    padding: 10px;
+  }
+  .brand {
+    display: none;
+  }
+  #drawer[open] {
+    order: 3;
+    width: 100%;
+  }
+  nav button {
+    width: 100%;
+  }
+  #preferences {
+    margin-left: auto;
+  }
+  #examples {
+    grid-template-columns: 1fr;
+    margin: 14px auto;
+    gap: 0;
+  }
+  #examples button {
+    padding: 10px;
+  }
+  #welcome {
+    padding-top: 16px;
+  }
+  .bar {
+    font-size: 13px;
+  }
+  dialog {
+    padding: 14px;
+  }
+  #query,
+  #api {
+    min-width: 0;
+    width: 100%;
+    flex: auto;
+  }
+}
