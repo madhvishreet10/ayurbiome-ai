@@ -427,7 +427,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"answer":answer, "sources":context["source_catalog"], "retrieved_context":context,
                     "evidence_policy":"Only retrieved records are supplied to the model; model-generated mechanisms are not accepted as database facts."})
         except urllib.error.HTTPError as exc:
-            return self.send_json({"error":"AI provider request failed", "detail":exc.read().decode("utf-8","replace")[:1000]}, 502)
+            status = exc.code
+            labels = {400:"Invalid provider request or API key",401:"Authentication failed",403:"API access forbidden",404:"Model unavailable",429:"Quota or rate limit exceeded",500:"Provider internal error",503:"Provider temporarily unavailable"}
+            return self.send_json({"error":"Gemini HTTP "+str(status)+": "+labels.get(status,"Provider request failed")},502)
         except Exception as exc:
             return self.send_json({"error":"Research request failed", "detail":str(exc)}, 500)
     def log_message(self, fmt, *args):
