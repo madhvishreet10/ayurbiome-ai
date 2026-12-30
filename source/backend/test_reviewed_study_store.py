@@ -1,0 +1,27 @@
+import os
+import unittest
+from pathlib import Path
+import psycopg
+from reviewed_study_store import reviewed_study_report
+
+class StoreTests(unittest.TestCase):
+    def test_migration_and_rights(self):
+        with psycopg.connect(os.environ["BLOCK7_TEST_DATABASE_URL"]) as conn:
+            conn.execute("CREATE TEMP TABLE library_document(document_id text PRIMARY KEY, rights_status text, processing_status text)")
+            # Isolated transaction; CI uses a disposable database.
+            sql = (Path(__file__).parent / "migrations/postgres/005_reviewed_studies.sql").read_text()
+            conn.execute(sql)
+            conn.execute(sql)
+            for doc, rights, status in [
+                ("open", "OPEN_ACCESS_REUSE_ALLOWED", "EXTRACTED"),
+                ("restricted", "METADATA_ONLY", "EXTRACTED"),
+                ("metadata", "OPEN_ACCESS_REUSE_ALLOWED", "METADATA_REVIEW")]:
+                conn.execute("INSERT INTO library_document VALUES (%s,%s,%s)", (doc, rights, status))
+                conn.execute("""INSERT INTO library_reviewed_study_outcome
+                    (outcome_id,document_id,source_locator,reviewer_id,review_status,design,
+                    population,intervention,comparator,outcome,timepoint,direction,limitations,reviewed_at)
+                    VALUES (%s,%s,'fixture','test','VERIFIED','RCT','adult','A','B','X','8 weeks','BENEFIT','synthetic',now())""", (doc,doc))
+            report = reviewed_study_report(conn, ["open","restricted","metadata"])
+            self.assertEqual(report["comparisons"][0]["study_count"], 1)
+            self.assertEqual(reviewed_study_report(conn, ["restricted"])["comparisons"], [])
+            conn.rollback()
