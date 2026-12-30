@@ -7,7 +7,9 @@ from reviewed_study_store import reviewed_study_report
 class StoreTests(unittest.TestCase):
     def test_migration_and_rights(self):
         with psycopg.connect(os.environ["BLOCK7_TEST_DATABASE_URL"]) as conn:
-            conn.execute("CREATE TEMP TABLE library_document(document_id text PRIMARY KEY, rights_status text, processing_status text)")
+            conn.execute("CREATE SCHEMA block7_test")
+            conn.execute("SET LOCAL search_path TO block7_test")
+            conn.execute("CREATE TABLE library_document(document_id text PRIMARY KEY, rights_status text, processing_status text)")
             # Isolated transaction; CI uses a disposable database.
             sql = (Path(__file__).parent / "migrations/postgres/005_reviewed_studies.sql").read_text()
             conn.execute(sql)
