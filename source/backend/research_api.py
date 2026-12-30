@@ -423,7 +423,15 @@ class Handler(BaseHTTPRequestHandler):
                 valid_ids = {source["source_id"] for source in catalog}
                 cited_ids = set(re.findall(r"\[(S\d+)\]", answer))
                 if cited_ids - valid_ids:
-                    return self.send_json({"error":"Answer contained unsupported citation identifiers. Please retry.","sources":catalog},502)
+                    correction_context = dict(context)
+                    correction_context["citation_correction"] = {
+                        "allowed_ids": sorted(valid_ids),
+                        "instruction": "Regenerate from original evidence only. Cite exclusively the listed allowed IDs. If evidence is missing, explicitly state that limitation. Never substitute an unrelated citation."
+                    }
+                    answer = ask_gemini(question + "\nRegenerate using only the exact allowed citation IDs in the supplied catalog. Do not invent references.", correction_context)
+                    cited_ids = set(re.findall(r"\[(S\d+)\]", answer))
+                    if cited_ids - valid_ids:
+                        return self.send_json({"error":"Citation verification failed after one correction attempt. Try a narrower question.","sources":catalog},502)
                 return self.send_json({"answer":answer, "sources":context["source_catalog"], "retrieved_context":context,
                     "evidence_policy":"Only retrieved records are supplied to the model; model-generated mechanisms are not accepted as database facts."})
         except urllib.error.HTTPError as exc:
