@@ -20,18 +20,19 @@ def assess_studies(studies):
             continue
         key = tuple(study[k].strip() for k in
                     ("population", "intervention", "comparator", "outcome", "timepoint"))
-        groups[key].append(study)
+        groups[(study["design"],) + key].append(study)
     comparisons = []
     for key, records in sorted(groups.items()):
         by_id = defaultdict(set)
         for record in records:
             by_id[record["study_id"]].add(record["direction"])
         directions = set().union(*by_id.values())
+        consistent = [next(iter(v)) for v in by_id.values() if len(v) == 1 and "UNCERTAIN" not in v]
         comparisons.append({
-            "comparison": dict(zip(("population", "intervention", "comparator", "outcome", "timepoint"), key)),
+            "comparison": dict(zip(("design", "population", "intervention", "comparator", "outcome", "timepoint"), key)),
             "study_count": len(by_id),
             "directions": sorted(directions),
-            "potential_disagreement": len(by_id) > 1 and len(directions - {"UNCERTAIN"}) > 1,
+            "potential_disagreement": len(set(consistent)) > 1,
             "inconsistent_duplicate": any(len(v) > 1 for v in by_id.values()),
             "certainty": "NOT_ASSESSED",
         })
