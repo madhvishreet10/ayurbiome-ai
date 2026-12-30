@@ -39,7 +39,7 @@ def concept_groups(question):
     groups = []
     for key, variants in ALIASES.items():
         forms = {fold(v) for v in [key]+variants}
-        if any(re.search(r"(?<!\w)"+re.escape(v)+r"(?!\w)",q) for v in forms):
+        if any((v in q if re.search(r"[\u0900-\u097f]",v) else re.search(r"(?<!\w)"+re.escape(v)+r"(?!\w)",q)) for v in forms):
             groups.append(forms)
     for word in re.findall(r"[^\W_]+",q):
         if len(word)>=4 and word not in STOP and not any(word in g for g in groups):
@@ -53,8 +53,10 @@ def _retrieve(question,limit=12):
     locs=re.findall(r"\b(?:ca|su|ah)\.\d+\.\d+\.\d+[a-z]*",q)
     if not groups and not locs:return []
     patterns = sorted({"%"+v+"%" for g in groups for v in g if len(v)>=3})[:100]
-    if any("vata" in g for g in groups) and any("guna" in g for g in groups):
-        locs.append("ah.1.1.011a")
+    if any("guna" in g for g in groups):
+        for concept, locator in (("vata","ah.1.1.011a"),("pitta","ah.1.1.011c"),("kapha","ah.1.1.012a")):
+            if any(concept in g for g in groups):
+                locs.append(locator)
     locator_patterns = [v+"%" for v in locs]
     with psycopg.connect(os.environ["LIBRARY_DATABASE_URL"],connect_timeout=5) as conn:
         conn.execute("SET LOCAL statement_timeout='20s'")
@@ -112,6 +114,10 @@ def retrieve(question, limit=12):
     selected=[]
     covered=set()
     remaining=list(enumerate(pool))
+    if pool:
+        selected.append(pool[0])
+        covered.update(i for i,g in enumerate(groups) if any(v in fold(pool[0]["text"]) for v in g))
+        remaining=remaining[1:]
     while remaining and len(selected)<limit:
         def priority(pair):
             rank,record=pair
