@@ -34,18 +34,32 @@
       "domain": "Samhita",
       "topic": "Pitta guna",
       "question": "Explain Pitta guna using authentic source references, including original passage and chapter/verse locator where available.",
-      "reference_status": "PENDING_VERIFICATION",
-      "references": [],
-      "expected_answer": null
+      "reference_status": "PARTIAL_VERIFIED",
+      "references": [
+        {
+          "edition": "Aṣṭāṅgahṛdayasaṃhitā — SARIT edition",
+          "locator": "Ah.1.1.011c",
+          "passage": "pittaṃ sa-sneha-tīkṣṇoṣṇaṃ laghu visraṃ saraṃ dravam || 11 ||",
+          "status": "database_verified"
+        }
+      ],
+      "expected_answer": "Slightly unctuous, sharp, hot, light, characteristic unpleasant odor, flowing, liquid."
     },
     {
       "id": "AB-003",
       "domain": "Samhita",
       "topic": "Kapha guna",
       "question": "Explain Kapha guna using authentic source references, including original passage and chapter/verse locator where available.",
-      "reference_status": "PENDING_VERIFICATION",
-      "references": [],
-      "expected_answer": null
+      "reference_status": "PARTIAL_VERIFIED",
+      "references": [
+        {
+          "edition": "Aṣṭāṅgahṛdayasaṃhitā — SARIT edition",
+          "locator": "Ah.1.1.012a",
+          "passage": "snigdhaḥ śīto gurur mandaḥ ślakṣṇo mṛtsnaḥ sthiraḥ kaphaḥ |",
+          "status": "database_verified"
+        }
+      ],
+      "expected_answer": "Unctuous, cold, heavy, slow, smooth, slimy, stable."
     },
     {
       "id": "AB-004",
@@ -133,9 +147,16 @@
       "domain": "Samhita",
       "topic": "Seven dhatus",
       "question": "Explain Seven dhatus using authentic source references, including original passage and chapter/verse locator where available.",
-      "reference_status": "PENDING_VERIFICATION",
-      "references": [],
-      "expected_answer": null
+      "reference_status": "PARTIAL_VERIFIED",
+      "references": [
+        {
+          "edition": "Aṣṭāṅgahṛdayasaṃhitā — SARIT edition",
+          "locator": "Ah.1.1.013a",
+          "passage": "rasāsṛṅ-māṃsa-medo-'sthi-majja-śukrāṇi dhātavaḥ |",
+          "status": "database_verified"
+        }
+      ],
+      "expected_answer": "Rasa, rakta (asṛj), mamsa, medas, asthi, majja, shukra."
     },
     {
       "id": "AB-014",
@@ -160,9 +181,16 @@
       "domain": "Samhita",
       "topic": "Mala",
       "question": "Explain Mala using authentic source references, including original passage and chapter/verse locator where available.",
-      "reference_status": "PENDING_VERIFICATION",
-      "references": [],
-      "expected_answer": null
+      "reference_status": "PARTIAL_VERIFIED",
+      "references": [
+        {
+          "edition": "Aṣṭāṅgahṛdayasaṃhitā — SARIT edition",
+          "locator": "Ah.1.1.013c",
+          "passage": "sapta dūṣyā malā mūtra-śakṛt-svedādayo 'pi ca || 13 ||",
+          "status": "database_verified"
+        }
+      ],
+      "expected_answer": "Urine, feces, sweat and others are malas. The passage is not an exhaustive classification."
     },
     {
       "id": "AB-017",
