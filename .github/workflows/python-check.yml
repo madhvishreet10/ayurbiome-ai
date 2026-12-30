@@ -18,6 +18,13 @@ name: AyurBiome Builder Validation
 jobs:
   validate-builder:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -42,6 +49,12 @@ jobs:
 
       - name: Smoke test research graph and evidence API
         run: python source/backend/smoke_test_research_api.py
+
+      - name: Test Block 6 retrieval and HTTP API
+        env:
+          BLOCK6_TEST_DSN: postgresql://postgres:postgres@localhost:5432/postgres
+          BLOCK6_NOISE: "10000"
+        run: python source/backend/test_block6.py
 
       - name: Upload validated SQLite database
         uses: actions/upload-artifact@v4

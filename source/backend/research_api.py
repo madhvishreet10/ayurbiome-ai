@@ -8,6 +8,7 @@ The API never creates target/mechanism edges from model output. Mechanism edges
 are returned only when a curator has entered a cited row in research_schema.sql.
 """
 import json
+import re
 import os
 import sqlite3
 import urllib.request
@@ -231,7 +232,7 @@ def ask_gemini(question, context):
     prompt = (
       "You are AyurBiome, a warm, respectful Ayurvedic research and learning assistant. For factual Ayurvedic and scientific claims, answer only from the supplied retrieved context. "
       "Do not invent citations, DOI/PMID, mechanisms, target direction, clinical outcomes, or Ayurvedic quotations. "
-      "For academic questions, provide a structured scholarly answer appropriate to the question: definition, etymology, composition, properties, locations, classifications, functions, pathological changes and management only where relevant and supported. Use headings and tables when helpful. Cite each substantive claim close to its supporting passage. Quote Sanskrit only verbatim from retrieved text; distinguish editorial material and model translations. Never fabricate missing sections or present modern physiological analogies as established equivalence. If a source is absent, identify the gap explicitly. "
+      "For academic questions, provide a structured scholarly answer appropriate to the question: definition, etymology, composition, properties, locations, classifications, functions, pathological changes and management only where relevant and supported. Use headings and tables when helpful. End every factual sentence with a separate exact [S1]-style citation before punctuation. Use only citation tokens for locators and links. Do not use markdown tables or headings without citations. Quote Sanskrit only verbatim from retrieved text; distinguish editorial material and model translations. Import sequence identifiers are internal keys, never verse numbers. Never fabricate missing sections or present modern physiological analogies as established equivalence. If a source is absent, identify the gap explicitly. "
 
       "Use citations only for exact IDs in source_catalog below; never invent an ID, DOI, PMID, or URL. Allowed citation tokens: " + ", ".join("["+s["source_id"]+"]" for s in context.get("source_catalog",[])) + ". "
       "Separate database association, in-vitro/animal/human evidence, classical formulation record, and clinical evidence. "
@@ -244,9 +245,37 @@ def ask_gemini(question, context):
     payload = json.dumps({"contents":[{"parts":[{"text":prompt}]}],
       "generationConfig":{"temperature":0.1,"maxOutputTokens":4096}}).encode()
     req = urllib.request.Request(url, data=payload, headers={"Content-Type":"application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=45) as response:
+    with urllib.request.urlopen(req, timeout=15) as response:
         data = json.loads(response.read().decode("utf-8"))
     return data["candidates"][0]["content"]["parts"][0]["text"]
+
+def evidence_only(catalog, reason):
+    return {"answer":"A verified generated answer is unavailable. Review the retrieved sources below.",
+            "sources":catalog, "degraded":reason}
+
+def grounded(answer, catalog):
+    """Conservative format and evidence checks, not an entailment classifier."""
+    if not isinstance(answer, str) or not answer.strip():
+        return False
+    valid = {s["source_id"] for s in catalog}
+    if re.search(r"https?://|www\.|\b(?:doi|pmid|10\.\d{4,}/|(?:ca|ah|su|bs)\.\d|as\.[a-z]+\.\d|generated-\d|S\d+\b(?!\]))|"
+                 r"\b(?:cures?|clinically proven|guaranteed|proves? efficacy|will heal)\b|"
+                 r"ठीक करता है|प्रमाणित उपचार",answer,re.I):
+        return False
+    for part in re.split(r"\n+|(?<=[.!?।])\s+",answer):
+        ids = set(re.findall(r"\[(S\d+)\]",part))
+        plain = re.sub(r"\[S\d+\]", "",part)
+        if "[" in plain or "]" in plain or ids-valid:
+            return False
+        if re.search(r"\w",plain) and not ids:
+            return False
+        if ids and re.search(r"\b(?:clinical trial[s]?|clinical efficacy|randomi[sz]ed|inhibits?|proven efficacy)\b|नैदानिक परीक्षण", plain, re.I):
+            if all(s.get("evidence_type") == "CLASSICAL_STATEMENT" for s in catalog if s["source_id"] in ids):
+                return False
+        for quote in re.findall('[“"]([^”"]+)[”"]',plain):
+            if not any(quote in s.get("original_passage","") for s in catalog if s["source_id"] in ids):
+                return False
+    return bool(re.search(r"\[S\d+\]",answer))
 
 class Handler(BaseHTTPRequestHandler):
     def send_json(self, obj, status=200):
@@ -310,7 +339,7 @@ class Handler(BaseHTTPRequestHandler):
                 question=q.get("q",[""])[0].strip()
                 if not question or len(question)>500:
                     return self.send_json({"error":"Query must be 1–500 characters."},400)
-                return self.send_json({"records":retrieve(question),"method":"initial lexical retrieval"})
+                return self.send_json({"records":retrieve(question),"method":"hybrid"})
             except Exception as exc:
                 print("Classical search failed:",type(exc).__name__,flush=True)
                 return self.send_json({"error":"Classical retrieval failed: "+type(exc).__name__},503)
@@ -354,18 +383,21 @@ class Handler(BaseHTTPRequestHandler):
                 if isinstance(item,dict) and item.get("role") in ("user","assistant") and isinstance(item.get("content"),str):
                     recent.append({"role":item["role"],"content":item["content"][:800]})
             prior_questions = [item["content"] for item in recent if item["role"]=="user"]
-            retrieval_question = question
-            if prior_questions and len(question.split()) <= 8:
-                retrieval_question = question + " " + prior_questions[-1][:400]
+            from classical_retrieval import contextualize
+            retrieval_question = contextualize(question, prior_questions)
+            if prior_questions and retrieval_question == question and len(question.split()) <= 8:
+                plant_query = question + " " + prior_questions[-1][:400]
+            else:
+                plant_query = retrieval_question
             with connect() as db:
-                found = search_records(db, retrieval_question, 8)
+                found = search_records(db, plant_query, 8)
                 context = {"search":found, "gaps":gap_report(db)}
                 try:
                     from classical_retrieval import retrieve
                     context["classical_sources"] = retrieve(retrieval_question)
                 except Exception as exc:
                     print("Classical retrieval failed:", type(exc).__name__, flush=True)
-                    return self.send_json({"error":"Classical retrieval failed: "+type(exc).__name__},503)
+                    context["classical_retrieval_unavailable"] = True
 
                 requested_plant = str(body.get("plant", "")).strip()
                 if requested_plant:
@@ -374,7 +406,7 @@ class Handler(BaseHTTPRequestHandler):
                     matched = rows(db, """SELECT plant_id, scientific_name FROM plant
                         WHERE instr(lower(?), lower(scientific_name)) > 0 LIMIT 3""", (question,))
                     context["plant_graphs"] = [graph_for_plant(db, p["plant_id"]) for p in matched]
-                import re
+
                 symbols = set(re.findall(r"\b(?:MMP[0-9]+|ELANE|NFE2L2|COL1A1|TNF|IL6)\b", question.upper()))
                 if symbols:
                     context["target_evidence"] = []
@@ -392,15 +424,15 @@ class Handler(BaseHTTPRequestHandler):
                 catalog, seen = [], set()
                 def collect_sources(value):
                     if isinstance(value, dict):
-                        source_name = value.get("source_file") or value.get("source_raw") or value.get("source_databases")
+                        source_name = value.get("source_file") or value.get("source_raw") or value.get("source_databases") or value.get("source_databases_raw")
                         source_identifier = value.get("source_identifier") or value.get("reference_identifier_raw") or ""
                         citation = value.get("citation_text") or value.get("source_url") or ""
                         if source_name or citation:
-                            key = (str(source_name or "Curated source"), str(source_identifier), str(citation))
+                            key = (str(source_name or "Curated source"), str(source_identifier), str(citation), value.get("passage_id"))
                             if key not in seen:
                                 seen.add(key)
                                 catalog.append({"source_id":"S" + str(len(catalog)+1), "source_name":key[0],
-                                    "source_identifier":key[1], "citation_or_url":key[2]})
+                                    "source_identifier":key[1], "citation_or_url":key[2], "passage_id":key[3]})
                         for child in value.values():
                             collect_sources(child)
                     elif isinstance(value, list):
@@ -409,7 +441,9 @@ class Handler(BaseHTTPRequestHandler):
                 collect_sources(context)
                 for record in context.get("classical_sources", []):
                     for source in catalog:
-                        if source["source_identifier"] == record["source_identifier"] and source["source_name"] == record["source_file"]:
+                        if source["passage_id"] == record["passage_id"]:
+                            for field in ("document_id","licence_url","evidence_type","locator_kind"):
+                                source[field] = record[field]
                             source["original_passage"] = record["text"]
                             source["licence"] = record["licence"]
                             source["attribution"] = record["attribution"]
@@ -422,28 +456,14 @@ class Handler(BaseHTTPRequestHandler):
                 context["conversation_history_unverified"] = recent
                 try:
                     answer = ask_gemini(question, context)
-                except RuntimeError as exc:
-                    return self.send_json({"error":str(exc), "retrieved_context":context}, 503)
-                valid_ids = {source["source_id"] for source in catalog}
-                cited_ids = set(re.findall(r"\[(S\d+)\]", answer))
-                if cited_ids - valid_ids:
-                    correction_context = dict(context)
-                    correction_context["citation_correction"] = {
-                        "allowed_ids": sorted(valid_ids),
-                        "instruction": "Regenerate from original evidence only. Cite exclusively the listed allowed IDs. If evidence is missing, explicitly state that limitation. Never substitute an unrelated citation."
-                    }
-                    answer = ask_gemini(question + "\nRegenerate using only the exact allowed citation IDs in the supplied catalog. Do not invent references.", correction_context)
-                    cited_ids = set(re.findall(r"\[(S\d+)\]", answer))
-                    if cited_ids - valid_ids:
-                        return self.send_json({"error":"Citation verification failed: "+str(len(catalog))+" retrieved sources; unsupported IDs: "+", ".join(sorted(cited_ids-valid_ids)[:10]),"sources":catalog},502)
+                    if not grounded(answer, catalog):
+                        return self.send_json(evidence_only(catalog, "citation_check_failed"))
+                except (OSError, RuntimeError, KeyError, IndexError, ValueError, TypeError):
+                    return self.send_json(evidence_only(catalog, "provider_unavailable"))
                 return self.send_json({"answer":answer, "sources":context["source_catalog"], "retrieved_context":context,
                     "evidence_policy":"Only retrieved records are supplied to the model; model-generated mechanisms are not accepted as database facts."})
-        except urllib.error.HTTPError as exc:
-            status = exc.code
-            labels = {400:"Invalid provider request or API key",401:"Authentication failed",403:"API access forbidden",404:"Model unavailable",429:"Quota or rate limit exceeded",500:"Provider internal error",503:"Provider temporarily unavailable"}
-            return self.send_json({"error":"Gemini HTTP "+str(status)+": "+labels.get(status,"Provider request failed")},502)
-        except Exception as exc:
-            return self.send_json({"error":"Research request failed", "detail":str(exc)}, 500)
+        except Exception:
+            return self.send_json({"error":"Research request failed"}, 500)
     def log_message(self, fmt, *args):
         print("%s - %s" % (self.address_string(), fmt % args))
 
