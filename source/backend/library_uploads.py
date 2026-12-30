@@ -89,6 +89,36 @@ def dispatch(handler, method, path):
         return True
     try:
         _config()
+        if method == "POST" and path in ("/api/library/study-draft", "/api/library/study-review"):
+            from study_curation import create_draft, review_draft
+            try:
+                length = int(handler.headers.get("Content-Length", "0"))
+                if not 0 < length <= 32768:
+                    raise ValueError("Invalid body size")
+                body = json.loads(handler.rfile.read(length))
+                if not isinstance(body, dict):
+                    raise ValueError("Expected object")
+                with _db() as conn:
+                    if path.endswith("study-draft"):
+                        result = create_draft(conn, body)
+                    else:
+                        result = review_draft(conn, body.get("outcome_id"), body.get("reviewer_id"),
+                                              body.get("decision"), body.get("attestation"))
+                _json(handler, result)
+            except (ValueError, TypeError):
+                _json(handler, {"error": "Invalid curation request or ineligible source."}, 400)
+            return True
+        if method == "GET" and path == "/api/library/reviewed-studies":
+            from urllib.parse import urlparse, parse_qs
+            from reviewed_study_store import reviewed_study_report
+            ids = parse_qs(urlparse(handler.path).query).get("document_id", [])
+            try:
+                with _db() as conn:
+                    report = reviewed_study_report(conn, ids)
+                _json(handler, report)
+            except ValueError:
+                _json(handler, {"error": "Invalid document identifiers."}, 400)
+            return True
         if method == "POST" and path == "/api/library/import-europe-pmc":
             from import_europe_pmc_metadata import ingest
             if not _INGEST_LOCK.acquire(blocking=False):
