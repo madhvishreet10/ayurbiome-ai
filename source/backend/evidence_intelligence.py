@@ -15,10 +15,13 @@ def summarize_evidence(records):
     """Summarize explicit evidence codes without inferring study design or effect."""
     counts = Counter()
     missing_sources = 0
+    missing_citations = 0
     for record in records:
+        if not (record.get("citation_known") == 1 or record.get("citation_text") or record.get("doi") or record.get("pmid")):
+            missing_citations += 1
         code = record.get("evidence_code")
         counts[code if isinstance(code, str) and code in TIERS else "UNKNOWN"] += 1
-        if not any(record.get(k) for k in ("source_ref_id", "source_url", "source_file", "citation_text", "doi", "pmid")):
+        if not any(record.get(k) for k in ("source_ref_id", "source_url", "source_file", "source_name", "citation_text", "doi", "pmid")):
             missing_sources += 1
     tiers = [
         {"code": code, "count": count, "label": TIERS.get(code, ("unclassified", ""))[0],
@@ -33,6 +36,6 @@ def summarize_evidence(records):
     if counts.get("UNKNOWN"):
         gaps.append("Some records have unclassified evidence.")
     return {"record_count": sum(counts.values()), "tiers": tiers,
-            "missing_source_count": missing_sources, "research_gaps": gaps,
+            "missing_source_count": missing_sources, "missing_citation_count": missing_citations, "research_gaps": gaps,
             "clinical_efficacy_established": None, "certainty_grade": "NOT_ASSESSED",
             "scope": "retrieved_records_only"}
