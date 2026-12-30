@@ -1,0 +1,46 @@
+{
+  "status": "draft_not_executed",
+  "instruction": "Request original classical references for every variant. Compare factual consistency, source locators and response language; human review required.",
+  "cases": [
+    {
+      "benchmark_id": "AB-001",
+      "variants": {
+        "en": "What are the six qualities of Vata?",
+        "hi": "वात दोष के छह गुण क्या हैं?",
+        "hinglish": "Vata dosha ke chhe guna kya hain?"
+      }
+    },
+    {
+      "benchmark_id": "AB-002",
+      "variants": {
+        "en": "Explain the qualities of Pitta.",
+        "hi": "पित्त दोष के गुण बताइए।",
+        "hinglish": "Pitta dosha ke guna batao."
+      }
+    },
+    {
+      "benchmark_id": "AB-003",
+      "variants": {
+        "en": "Explain the qualities of Kapha.",
+        "hi": "कफ दोष के गुण बताइए।",
+        "hinglish": "Kapha dosha ke guna batao."
+      }
+    },
+    {
+      "benchmark_id": "AB-013",
+      "variants": {
+        "en": "Name the seven dhatus.",
+        "hi": "सप्त धातुओं के नाम बताइए।",
+        "hinglish": "Sapta dhatu ke naam batao."
+      }
+    },
+    {
+      "benchmark_id": "AB-016",
+      "variants": {
+        "en": "Which malas are mentioned in Ashtanga Hridaya Sutrasthana 1.13?",
+        "hi": "अष्टाङ्गहृदय सूत्रस्थान १.१३ में कौन से मल बताए गए हैं?",
+        "hinglish": "Ashtanga Hridaya Sutrasthana 1.13 mein kaun se mala bataye gaye hain?"
+      }
+    }
+  ]
+}
