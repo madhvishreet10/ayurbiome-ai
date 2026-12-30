@@ -39,9 +39,9 @@ def concept_groups(question):
     groups = []
     for key, variants in ALIASES.items():
         forms = {fold(v) for v in [key]+variants}
-        if any(re.search(r"(?<!\\w)"+re.escape(v)+r"(?!\\w)",q) for v in forms):
+        if any(re.search(r"(?<!\w)"+re.escape(v)+r"(?!\w)",q) for v in forms):
             groups.append(forms)
-    for word in re.findall(r"[^\\W_]+",q):
+    for word in re.findall(r"[^\W_]+",q):
         if len(word)>=4 and word not in STOP and not any(word in g for g in groups):
             groups.append({word})
     return groups[:16]
