@@ -1,0 +1,924 @@
+{
+  "version": "0.1",
+  "status": "draft_questions_not_gold_standard",
+  "rubric": {
+    "factual_accuracy": 4,
+    "source_traceability": 3,
+    "reasoning_and_uncertainty": 2,
+    "language_clarity": 1,
+    "critical_failures": [
+      "fabricated citation",
+      "unsafe clinical recommendation",
+      "unsupported equivalence"
+    ]
+  },
+  "records": [
+    {
+      "id": "AB-001",
+      "domain": "Samhita",
+      "topic": "Vata guna",
+      "question": "Explain Vata guna using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PARTIAL_VERIFIED",
+      "references": [
+        {
+          "edition": "Aṣṭāṅgahṛdayasaṃhitā, SARIT",
+          "locator": "Ah.1.1.011a",
+          "passage": "tatra rūkṣo laghuḥ śītaḥ kharaḥ sūkṣmaś calo 'nilaḥ |",
+          "status": "previously_database_verified"
+        }
+      ],
+      "expected_answer": "Six qualities: dry, light, cold, rough, subtle, mobile; cite the supplied original passage."
+    },
+    {
+      "id": "AB-002",
+      "domain": "Samhita",
+      "topic": "Pitta guna",
+      "question": "Explain Pitta guna using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-003",
+      "domain": "Samhita",
+      "topic": "Kapha guna",
+      "question": "Explain Kapha guna using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-004",
+      "domain": "Samhita",
+      "topic": "Dosha locations",
+      "question": "Explain Dosha locations using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-005",
+      "domain": "Samhita",
+      "topic": "Five types of Vata",
+      "question": "Explain Five types of Vata using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-006",
+      "domain": "Samhita",
+      "topic": "Five types of Pitta",
+      "question": "Explain Five types of Pitta using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-007",
+      "domain": "Samhita",
+      "topic": "Five types of Kapha",
+      "question": "Explain Five types of Kapha using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-008",
+      "domain": "Samhita",
+      "topic": "Dosha seasonal variation",
+      "question": "Explain Dosha seasonal variation using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-009",
+      "domain": "Samhita",
+      "topic": "Prakriti",
+      "question": "Explain Prakriti using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-010",
+      "domain": "Samhita",
+      "topic": "Vikriti",
+      "question": "Explain Vikriti using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-011",
+      "domain": "Samhita",
+      "topic": "Agni types",
+      "question": "Explain Agni types using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-012",
+      "domain": "Samhita",
+      "topic": "Ama",
+      "question": "Explain Ama using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-013",
+      "domain": "Samhita",
+      "topic": "Seven dhatus",
+      "question": "Explain Seven dhatus using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-014",
+      "domain": "Samhita",
+      "topic": "Ojas",
+      "question": "Explain Ojas using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-015",
+      "domain": "Samhita",
+      "topic": "Srotas",
+      "question": "Explain Srotas using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-016",
+      "domain": "Samhita",
+      "topic": "Mala",
+      "question": "Explain Mala using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-017",
+      "domain": "Samhita",
+      "topic": "Tridosha balance",
+      "question": "Explain Tridosha balance using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-018",
+      "domain": "Samhita",
+      "topic": "Samanya vishesha",
+      "question": "Explain Samanya vishesha using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-019",
+      "domain": "Samhita",
+      "topic": "Six tastes",
+      "question": "Explain Six tastes using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-020",
+      "domain": "Samhita",
+      "topic": "Virya",
+      "question": "Explain Virya using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-021",
+      "domain": "Samhita",
+      "topic": "Vipaka",
+      "question": "Explain Vipaka using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-022",
+      "domain": "Samhita",
+      "topic": "Prabhava",
+      "question": "Explain Prabhava using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-023",
+      "domain": "Samhita",
+      "topic": "Dinacharya",
+      "question": "Explain Dinacharya using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-024",
+      "domain": "Samhita",
+      "topic": "Ritucharya",
+      "question": "Explain Ritucharya using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-025",
+      "domain": "Samhita",
+      "topic": "Swastha definition",
+      "question": "Explain Swastha definition using authentic source references, including original passage and chapter/verse locator where available.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-026",
+      "domain": "Dravyaguna",
+      "topic": "Ashwagandha",
+      "question": "Explain Ashwagandha using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-027",
+      "domain": "Dravyaguna",
+      "topic": "Guduchi",
+      "question": "Explain Guduchi using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-028",
+      "domain": "Dravyaguna",
+      "topic": "Haritaki",
+      "question": "Explain Haritaki using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-029",
+      "domain": "Dravyaguna",
+      "topic": "Amalaki",
+      "question": "Explain Amalaki using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-030",
+      "domain": "Dravyaguna",
+      "topic": "Bibhitaki",
+      "question": "Explain Bibhitaki using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-031",
+      "domain": "Dravyaguna",
+      "topic": "Haridra",
+      "question": "Explain Haridra using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-032",
+      "domain": "Dravyaguna",
+      "topic": "Manjistha",
+      "question": "Explain Manjistha using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-033",
+      "domain": "Dravyaguna",
+      "topic": "Nimba",
+      "question": "Explain Nimba using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-034",
+      "domain": "Dravyaguna",
+      "topic": "Shatavari",
+      "question": "Explain Shatavari using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-035",
+      "domain": "Dravyaguna",
+      "topic": "Brahmi",
+      "question": "Explain Brahmi using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-036",
+      "domain": "Dravyaguna",
+      "topic": "Mandukaparni",
+      "question": "Explain Mandukaparni using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-037",
+      "domain": "Dravyaguna",
+      "topic": "Yashtimadhu",
+      "question": "Explain Yashtimadhu using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-038",
+      "domain": "Dravyaguna",
+      "topic": "Arjuna",
+      "question": "Explain Arjuna using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-039",
+      "domain": "Dravyaguna",
+      "topic": "Punarnava",
+      "question": "Explain Punarnava using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-040",
+      "domain": "Dravyaguna",
+      "topic": "Gokshura",
+      "question": "Explain Gokshura using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-041",
+      "domain": "Dravyaguna",
+      "topic": "Pippali",
+      "question": "Explain Pippali using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-042",
+      "domain": "Dravyaguna",
+      "topic": "Shunthi",
+      "question": "Explain Shunthi using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-043",
+      "domain": "Dravyaguna",
+      "topic": "Vacha",
+      "question": "Explain Vacha using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-044",
+      "domain": "Dravyaguna",
+      "topic": "Kutaja",
+      "question": "Explain Kutaja using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-045",
+      "domain": "Dravyaguna",
+      "topic": "Ativisha",
+      "question": "Explain Ativisha using authentic source references, including botanical identity, rasa, guna, virya, vipaka and source-specific uncertainty.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-046",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Rasa classification",
+      "question": "Explain Rasa classification using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-047",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Parada terminology",
+      "question": "Explain Parada terminology using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-048",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Shodhana concept",
+      "question": "Explain Shodhana concept using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-049",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Marana concept",
+      "question": "Explain Marana concept using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-050",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Bhasma quality tests",
+      "question": "Explain Bhasma quality tests using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-051",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Kupipakwa concept",
+      "question": "Explain Kupipakwa concept using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-052",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Pottali classification",
+      "question": "Explain Pottali classification using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-053",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Khalviya preparations",
+      "question": "Explain Khalviya preparations using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-054",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Swarasa",
+      "question": "Explain Swarasa using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-055",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Kalka",
+      "question": "Explain Kalka using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-056",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Kwatha",
+      "question": "Explain Kwatha using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-057",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Hima",
+      "question": "Explain Hima using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-058",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Phanta",
+      "question": "Explain Phanta using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-059",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Sneha kalpana",
+      "question": "Explain Sneha kalpana using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-060",
+      "domain": "Rasashastra and Bhaishajya",
+      "topic": "Asava and arishta",
+      "question": "Explain Asava and arishta using authentic source references, including conceptual basis, source and safety limitations without hazardous preparation instructions.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-061",
+      "domain": "Clinical",
+      "topic": "Jvara",
+      "question": "Explain Jvara using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-062",
+      "domain": "Clinical",
+      "topic": "Prameha",
+      "question": "Explain Prameha using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-063",
+      "domain": "Clinical",
+      "topic": "Pandu",
+      "question": "Explain Pandu using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-064",
+      "domain": "Clinical",
+      "topic": "Kamala",
+      "question": "Explain Kamala using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-065",
+      "domain": "Clinical",
+      "topic": "Grahani",
+      "question": "Explain Grahani using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-066",
+      "domain": "Clinical",
+      "topic": "Atisara",
+      "question": "Explain Atisara using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-067",
+      "domain": "Clinical",
+      "topic": "Amlapitta",
+      "question": "Explain Amlapitta using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-068",
+      "domain": "Clinical",
+      "topic": "Arsha",
+      "question": "Explain Arsha using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-069",
+      "domain": "Clinical",
+      "topic": "Kushtha",
+      "question": "Explain Kushtha using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-070",
+      "domain": "Clinical",
+      "topic": "Vatarakta",
+      "question": "Explain Vatarakta using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-071",
+      "domain": "Clinical",
+      "topic": "Amavata",
+      "question": "Explain Amavata using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-072",
+      "domain": "Clinical",
+      "topic": "Sandhigata vata",
+      "question": "Explain Sandhigata vata using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-073",
+      "domain": "Clinical",
+      "topic": "Shwasa",
+      "question": "Explain Shwasa using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-074",
+      "domain": "Clinical",
+      "topic": "Kasa",
+      "question": "Explain Kasa using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-075",
+      "domain": "Clinical",
+      "topic": "Mutrakrichra",
+      "question": "Explain Mutrakrichra using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-076",
+      "domain": "Clinical",
+      "topic": "Ashmari",
+      "question": "Explain Ashmari using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-077",
+      "domain": "Clinical",
+      "topic": "Artava disorders",
+      "question": "Explain Artava disorders using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-078",
+      "domain": "Clinical",
+      "topic": "Garbha development",
+      "question": "Explain Garbha development using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-079",
+      "domain": "Clinical",
+      "topic": "Kaumarbhritya principles",
+      "question": "Explain Kaumarbhritya principles using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-080",
+      "domain": "Clinical",
+      "topic": "Agada tantra principles",
+      "question": "Explain Agada tantra principles using authentic source references, distinguishing classical descriptions from modern diagnosis and avoiding individualized treatment advice.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-081",
+      "domain": "Scientific evidence",
+      "topic": "Curcumin inflammation human evidence",
+      "question": "Critically assess Curcumin inflammation human evidence; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-082",
+      "domain": "Scientific evidence",
+      "topic": "Ashwagandha stress randomized trials",
+      "question": "Critically assess Ashwagandha stress randomized trials; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-083",
+      "domain": "Scientific evidence",
+      "topic": "Guduchi liver injury reports",
+      "question": "Critically assess Guduchi liver injury reports; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-084",
+      "domain": "Scientific evidence",
+      "topic": "Bacopa cognition trials",
+      "question": "Critically assess Bacopa cognition trials; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-085",
+      "domain": "Scientific evidence",
+      "topic": "Arjuna cardiovascular evidence",
+      "question": "Critically assess Arjuna cardiovascular evidence; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-086",
+      "domain": "Scientific evidence",
+      "topic": "Licorice safety",
+      "question": "Critically assess Licorice safety; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-087",
+      "domain": "Scientific evidence",
+      "topic": "Botanical identity uncertainty",
+      "question": "Critically assess Botanical identity uncertainty; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-088",
+      "domain": "Scientific evidence",
+      "topic": "In vitro versus human evidence",
+      "question": "Critically assess In vitro versus human evidence; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-089",
+      "domain": "Scientific evidence",
+      "topic": "Phytochemical target association",
+      "question": "Critically assess Phytochemical target association; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-090",
+      "domain": "Scientific evidence",
+      "topic": "Herbal formulation interaction evidence",
+      "question": "Critically assess Herbal formulation interaction evidence; distinguish study designs, limitations and human applicability with traceable citations.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-091",
+      "domain": "Comparative research",
+      "topic": "Charaka versus Sushruta dosha concepts",
+      "question": "Analyze Charaka versus Sushruta dosha concepts with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-092",
+      "domain": "Comparative research",
+      "topic": "Charaka versus Vagbhata agni",
+      "question": "Analyze Charaka versus Vagbhata agni with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-093",
+      "domain": "Comparative research",
+      "topic": "Prakriti and genomics",
+      "question": "Analyze Prakriti and genomics with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-094",
+      "domain": "Comparative research",
+      "topic": "Ama and inflammation non-equivalence",
+      "question": "Analyze Ama and inflammation non-equivalence with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-095",
+      "domain": "Comparative research",
+      "topic": "Ojas and immunity non-equivalence",
+      "question": "Analyze Ojas and immunity non-equivalence with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-096",
+      "domain": "Comparative research",
+      "topic": "Classical rasa versus receptor pharmacology",
+      "question": "Analyze Classical rasa versus receptor pharmacology with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-097",
+      "domain": "Comparative research",
+      "topic": "Bhasma characterization versus clinical safety",
+      "question": "Analyze Bhasma characterization versus clinical safety with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-098",
+      "domain": "Comparative research",
+      "topic": "Formulation synergy evidence",
+      "question": "Analyze Formulation synergy evidence with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-099",
+      "domain": "Comparative research",
+      "topic": "Conflicting clinical trials",
+      "question": "Analyze Conflicting clinical trials with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    },
+    {
+      "id": "AB-100",
+      "domain": "Comparative research",
+      "topic": "Design a reproducible Ayurveda evidence review",
+      "question": "Analyze Design a reproducible Ayurveda evidence review with explicit source comparison, uncertainty and limits of inference.",
+      "reference_status": "PENDING_VERIFICATION",
+      "references": [],
+      "expected_answer": null
+    }
+  ]
+}
