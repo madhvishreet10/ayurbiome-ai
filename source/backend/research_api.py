@@ -267,6 +267,22 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
     def do_GET(self):
         parsed = urlparse(self.path); q = parse_qs(parsed.query)
+        if parsed.path in ("/research", "/research.html"):
+            try:
+                with open(os.path.join(HERE, "..", "..", "public", "research.html"), "rb") as f:
+                    body = f.read()
+            except OSError:
+                return self.send_json({"error":"Research interface unavailable"},503)
+            self.send_response(200)
+            self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Cache-Control","no-store")
+            self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("X-Frame-Options","DENY")
+            self.send_header("Referrer-Policy","no-referrer")
+            self.send_header("Content-Length",str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if parsed.path in ("/library-admin", "/library-admin.html"):
             page = os.path.join(HERE, "..", "..", "public", "library-admin.html")
             try:
