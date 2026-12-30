@@ -108,6 +108,17 @@ def dispatch(handler, method, path):
             except (ValueError, TypeError):
                 _json(handler, {"error": "Invalid curation request or ineligible source."}, 400)
             return True
+        if method == "GET" and path == "/api/library/verify-publication":
+            from urllib.parse import urlparse, parse_qs
+            from publication_verification import verify_publication
+            params = parse_qs(urlparse(handler.path).query)
+            doi = params.get("doi", [""])[0]
+            pmid = params.get("pmid", [""])[0]
+            if len(doi) > 512 or len(pmid) > 16:
+                _json(handler, {"error": "Invalid identifier length"}, 400)
+                return True
+            _json(handler, verify_publication(doi, pmid))
+            return True
         if method == "GET" and path == "/api/library/reviewed-studies":
             from urllib.parse import urlparse, parse_qs
             from reviewed_study_store import reviewed_study_report
