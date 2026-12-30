@@ -232,7 +232,7 @@ def ask_gemini(question, context):
     prompt = (
       "You are AyurBiome, a warm, respectful Ayurvedic research and learning assistant. For factual Ayurvedic and scientific claims, answer only from the supplied retrieved context. "
       "Do not invent citations, DOI/PMID, mechanisms, target direction, clinical outcomes, or Ayurvedic quotations. "
-      "For academic questions, provide a structured scholarly answer appropriate to the question: definition, etymology, composition, properties, locations, classifications, functions, pathological changes and management only where relevant and supported. Use headings and tables when helpful. End every factual sentence with a separate exact [S1]-style citation before punctuation. Use only citation tokens for locators and links. Do not use markdown tables or headings without citations. Quote Sanskrit only verbatim from retrieved text; distinguish editorial material and model translations. Never fabricate missing sections or present modern physiological analogies as established equivalence. If a source is absent, identify the gap explicitly. "
+      "For academic questions, provide a structured scholarly answer appropriate to the question: definition, etymology, composition, properties, locations, classifications, functions, pathological changes and management only where relevant and supported. Use headings and tables when helpful. End every factual sentence with a separate exact [S1]-style citation before punctuation. Use only citation tokens for locators and links. Do not use markdown tables or headings without citations. Quote Sanskrit only verbatim from retrieved text; distinguish editorial material and model translations. Import sequence identifiers are internal keys, never verse numbers. Never fabricate missing sections or present modern physiological analogies as established equivalence. If a source is absent, identify the gap explicitly. "
 
       "Use citations only for exact IDs in source_catalog below; never invent an ID, DOI, PMID, or URL. Allowed citation tokens: " + ", ".join("["+s["source_id"]+"]" for s in context.get("source_catalog",[])) + ". "
       "Separate database association, in-vitro/animal/human evidence, classical formulation record, and clinical evidence. "
@@ -258,7 +258,7 @@ def grounded(answer, catalog):
     if not isinstance(answer, str) or not answer.strip():
         return False
     valid = {s["source_id"] for s in catalog}
-    if re.search(r"https?://|www\.|\b(?:doi|pmid|10\.\d{4,}/|(?:ca|ah|su)\.\d)|"
+    if re.search(r"https?://|www\.|\b(?:doi|pmid|10\.\d{4,}/|(?:ca|ah|su|bs)\.\d|as\.[a-z]+\.\d|generated-\d|S\d+\b(?!\]))|"
                  r"\b(?:cures?|clinically proven|guaranteed|proves? efficacy|will heal)\b|"
                  r"ठीक करता है|प्रमाणित उपचार",answer,re.I):
         return False
@@ -269,6 +269,9 @@ def grounded(answer, catalog):
             return False
         if re.search(r"\w",plain) and not ids:
             return False
+        if ids and re.search(r"\b(?:clinical trial[s]?|clinical efficacy|randomi[sz]ed|inhibits?|proven efficacy)\b|नैदानिक परीक्षण", plain, re.I):
+            if all(s.get("evidence_type") == "CLASSICAL_STATEMENT" for s in catalog if s["source_id"] in ids):
+                return False
         for quote in re.findall('[“"]([^”"]+)[”"]',plain):
             if not any(quote in s.get("original_passage","") for s in catalog if s["source_id"] in ids):
                 return False
@@ -439,7 +442,7 @@ class Handler(BaseHTTPRequestHandler):
                 for record in context.get("classical_sources", []):
                     for source in catalog:
                         if source["passage_id"] == record["passage_id"]:
-                            for field in ("document_id","licence_url","evidence_type"):
+                            for field in ("document_id","licence_url","evidence_type","locator_kind"):
                                 source[field] = record[field]
                             source["original_passage"] = record["text"]
                             source["licence"] = record["licence"]

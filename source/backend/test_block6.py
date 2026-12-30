@@ -47,6 +47,27 @@ class Unit(unittest.TestCase):
             self.assertFalse(api.grounded(answer, cat), answer)
         self.assertTrue(api.grounded("“śītaḥ” [S1].", cat))
 
+    def test_evidence_scope(self):
+        classical = [{"source_id": "S1", "evidence_type": "CLASSICAL_STATEMENT"}]
+        for text in [
+            "A randomized trial confirmed benefit [S1].",
+            "See BS.1.1.2 [S1].",
+            "See generated-222 [S1].",
+            "See S8 [S1].",
+        ]:
+            self.assertFalse(api.grounded(text, classical))
+
+    def test_multilingual_concepts(self):
+        for q, keys in [
+            ("मन के दो दोष", {"manas", "dvividha", "dosha"}),
+            ("three doshas", {"trividha", "dosha"}),
+            ("roga and imbalance", {"vyadhi", "vikriti"}),
+            ("patient examination", {"rogin", "pariksha"}),
+        ]:
+            self.assertTrue(keys <= cr.concepts(cr.fold(q)))
+        self.assertEqual(len(cr.approved("bhela")), 1)
+        self.assertEqual(cr.anchors("su.1.1.8.3", set()), ["su.1.1.8.3"])
+
     def test_semantics(self):
         self.assertGreater(cr.cosine({"mala"}, cr.dimensions("mūtra")), 0)
         self.assertEqual(cr.cosine({"mala"}, {"kapha"}), 0)
@@ -151,6 +172,26 @@ class Integration(unittest.TestCase):
         self.assertTrue(
             all(r["document_id"] != self.ah for r in cr.retrieve("Charaka vata"))
         )
+
+    def test_numeric_locators(self):
+        self.assertEqual(
+            {r["source_identifier"] for r in cr.retrieve("Ah.1.1.11")},
+            {"Ah.1.1.011a", "Ah.1.1.011c"},
+        )
+        self.assertFalse(cr.retrieve("Ah.1.1.1"))
+        self.assertFalse(cr.retrieve("Ca.1.1.02"))
+
+    def test_vector_refresh(self):
+        with self.db.transaction():
+            self.db.execute(
+                "UPDATE classical_vector SET content_hash='outdated' WHERE passage_id='6'"
+            )
+        try:
+            self.assertNotIn("mūtra", [r["text"] for r in cr.retrieve("wastes")])
+        finally:
+            with self.db.transaction():
+                cr.index_vectors(self.db)
+        self.assertIn("mūtra", [r["text"] for r in cr.retrieve("wastes")])
 
     def test_vector_only(self):
         self.assertIn("mūtra", [r["text"] for r in cr.retrieve("wastes")])

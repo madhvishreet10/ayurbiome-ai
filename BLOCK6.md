@@ -11,7 +11,7 @@ sorted the join and fetched up to 2,500 rows. A LIMIT after sorting cannot bound
 work. The previous handler also emitted 502 on invalid citations and provider HTTP
 errors. These are code-level findings. Production logs and plans have not been inspected.
 
-* Separate indexed locator (48), concept vector (96) and lexical queries (eight facets
+* Separate indexed locator (48), concept vector (24 complete, 48 near-complete and 96 broad) and lexical queries (eight facets
   of 32 each) bound rows returned. Each statement has a 2.5 second timeout. Savepoints
   preserve earlier evidence after candidate cancellation. Explicit locators bypass
   broad search. Total latency also includes connection setup and possibly Gemini.
@@ -47,8 +47,8 @@ errors. These are code-level findings. Production logs and plans have not been i
    during an import pause run
 
        export PGOPTIONS="-c lock_timeout=3s"
-       psql -v ON_ERROR_STOP=1 -f source/backend/migrations/postgres/003_classical_search.sql
-       psql -v ON_ERROR_STOP=1 -f source/backend/migrations/postgres/004_concept_vectors.sql
+       psql -1 -v ON_ERROR_STOP=1 -f source/backend/migrations/postgres/003_classical_search.sql
+       psql -1 -v ON_ERROR_STOP=1 -f source/backend/migrations/postgres/004_concept_vectors.sql
        psql -v ON_ERROR_STOP=1 -c 'VACUUM ANALYZE library_passage'
        psql -v ON_ERROR_STOP=1 -c 'VACUUM ANALYZE library_section'
        python source/backend/classical_retrieval.py
@@ -88,3 +88,41 @@ The academic benchmark has five passage-backed entries. Locator priors intention
 use these references. Fixture checks are regression tests, not held-out accuracy.
 Use evaluation/evaluate.py on reviewed responses and retain human grading for the
 remaining questions. No clinical accuracy score is inferred.
+
+## Pre-production review
+
+PostgreSQL 16.16 with pg_trgm 1.6 was confirmed by read-only Render queries.
+The three 003 indexes were valid with matching definitions. The inspected role
+had schema CREATE and passage REFERENCES. 004 was absent. Skip 003 where those
+checks hold. Reconfirm effective privileges for the staging migrator and use a
+separate read-only runtime role with SELECT on the vector table. Avoid running
+the backfill on a web request or automatically at startup. The FK can briefly
+block writers during table creation. Use the lock timeout above and retry later
+if it expires. A read-only runtime must have access before the new table is visible.
+Rollback needs no destructive SQL. Verify backups and free disk independently.
+
+A disposable PostgreSQL 16.16 instance used the six pinned SARIT importers
+(Charaka, Sushruta, Hridaya, Sangraha, Bhela, Chakradatta). All 69,932 passages
+were indexed. Local migration and vector replay preserved passage count and an
+aggregate checksum over source IDs and text. The derived table including indexes
+used about 24–26 MiB during testing. Allow extra space for WAL and refreshes.
+Do not assume these measurements represent the current hosted database.
+
+To reproduce, point LIBRARY_DATABASE_URL at a disposable database with 002 and
+003, ingest the reviewed editions using the three dedicated importers and
+import_sarit_catalog.ingest for sangraha, bhela and chakradatta, then follow
+the 004 and indexing steps above. Importers verify upstream blob versions.
+Run the following only against a disposable copy.
+
+    python source/backend/validate_corpus.py --benchmark
+
+The four printed groups are development, challenge, transfer and audit in that
+order. Queries have no locator anchors. First-pass hits within 12 were 1/6,
+5/10, 8/10 and 7/8 respectively at successive revisions. Each group became
+regression data after review. One transfer label originally targeted the
+continuation Ah.1.12.007a. Ah.1.12.006c actually names Vyāna and its location.
+The original score retains that miss. No new hard-coded locator priors were added.
+Inspect ranked alternatives as multiple passages may be relevant. These are
+engineer-selected reference checks. Commission a blinded academic evaluation
+before claiming general accuracy. Generated import keys are flagged as such
+and must never be presented as canonical verse numbers.

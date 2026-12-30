@@ -83,8 +83,69 @@ ALIASES["kapha"] += ["shleshma", "slesma", "श्लेष्म"]
 ALIASES["vata"] += ["vat", "vatah", "vaat"]
 ALIASES["pitta"] += ["pitt", "pittam"]
 ALIASES["kapha"] += ["kaph", "kaphah"]
+ALIASES["dosha"] += ["doshas", "dosah", "doshaah"]
+ALIASES["vipaka"] += ["vipak", "vipako"]
+ALIASES["virya"] += ["veerya"]
+ALIASES.update(
+    {
+        "manas": ["mind", "mental", "मन", "manaso"],
+        "abhyanga": ["abhyaṅga", "abhyang", "massage", "अभ्यंग", "अभ्यङ्ग"],
+        "nitya": ["daily", "every day", "प्रतिदिन", "रोज"],
+        "dvividha": ["two", "dual", "द्विविध", "dvi-dha", "dvidha", "dvau"],
+        "trividha": [
+            "three",
+            "teen",
+            "तीन",
+            "त्रिविध",
+            "tri-dha",
+            "tridha",
+            "trayo",
+            "trayah",
+        ],
+        "pariksha": ["pariksa", "examination", "परीक्षा", "examine"],
+        "rogin": ["rogi", "patient", "रोगी"],
+        "shodhana": ["sodhana", "purification", "शोधन"],
+        "shamana": ["śamana", "palliation", "शमन"],
+        "brahma": ["brahme", "ब्रह्म", "ब्राह्म"],
+        "muhurta": ["muhurt", "मुहूर्त"],
+    }
+)
+# Nominative sandhi in connected Sanskrit verse (e.g. prāṇo, vyāno).
+for wind in ("prana", "udana", "samana", "vyana", "apana"):
+    ALIASES[wind].append(wind[:-1] + "o")
+ALIASES["agni"] += ["'gni", "’gni"]
+ALIASES["medas"] += ["medo"]
+ALIASES["vyadhi"] += ["roga", "रोग", "rogah", "illness"]
+ALIASES["vikriti"] += ["vaisamya", "vaishamya", "वैषम्य"]
+ALIASES["kapha"] += ["slesmano"]
+ALIASES.update(
+    {
+        "vyayama": ["exercise", "व्यायाम", "vyayam"],
+        "ati": ["excess", "excessive", "अति", "ati-"],
+        "vishesha": ["special", "principal", "विशेष", "visesa", "visesata"],
+        "tikta": ["bitter", "तिक्त"],
+        "nasha": ["loss", "नाश", "nasa-"],
+        "shiras": ["head", "शिर", "sirah", "siro-"],
+        "gaurava": ["heaviness", "गौरव"],
+        "hrid": ["heart", "hrdi", "हृदयम्"],
+        "gati": ["movement", "motion", "गति"],
+        "bheda": [
+            "classification",
+            "classify",
+            "classifies",
+            "distinguish",
+            "types",
+            "bhed",
+            "भेद",
+            "प्रकार",
+            "vidha",
+            "vidho",
+        ],
+    }
+)
 FACETS = {
     "guna",
+    "bheda",
     "karma",
     "sthana",
     "lakshana",
@@ -102,7 +163,9 @@ RELATED = {
 STOP = set(
     "what which with this that their these explain about according compare difference between tell properties mentioned name hain batao bataye kaun charaka caraka samhita sushruta susruta hridaya ashtanga sutrasthana give original passage authentic source references chapter verse locator where available".split()
 )
-LOC = re.compile(r"\b(?:ca|su|ah)\.\d+\.\d+\.\d+[a-z]*\b")
+LOC = re.compile(
+    r"\b(?:(?:ca|su|ah|bs)\.\d+|as\.[a-z]+)\.\d+\.\d+[a-z]*(?:\.\d+[a-z0-9]*)?\b"
+)
 BOOKS = {
     "charaka": ("charaka", "caraka", "चरक"),
     "sushruta": ("sushruta", "susruta", "सुश्रुत"),
@@ -119,12 +182,21 @@ FORMS = {k: {fold(v) for v in [k] + values} for k, values in ALIASES.items()}
 
 def concepts(q):
     words = set(re.findall("[a-z]+", q))
+    if "दो" in q.split():
+        words.add("two")
     words.update(w[:-3] for w in list(words) if w.endswith("sya"))
-    return {
+    keys = {
         key
         for key, forms in FORMS.items()
         if forms & words or any(v in q for v in forms if not v.isascii() or " " in v)
     }
+    if "rogin" in keys and "रोग" not in q.split():
+        keys.discard("vyadhi")
+    if "vata" in keys and "samana" in keys:
+        keys.discard("shamana")
+    if "shamana" in words:
+        keys.discard("samana")
+    return keys
 
 
 def contextualize(question, prior):
@@ -154,7 +226,10 @@ def approved(q):
     import import_sarit_sushruta as su
     from import_sarit_catalog import SOURCES
 
-    editions = {k: (m.DOC, m.SOURCE, "3.0") for k, m in zip(BOOKS, (ca, su, ah))}
+    editions = {
+        k: (m.DOC, m.SOURCE, "3.0")
+        for k, m in (("charaka", ca), ("sushruta", su), ("hridaya", ah))
+    }
     for k in ("sangraha", "bhela", "chakradatta"):
         filename, blob, _, _, version, _ = SOURCES[k]
         editions[k] = (
@@ -162,7 +237,15 @@ def approved(q):
             "https://github.com/sarit/SARIT-corpus/blob/master/" + filename,
             version,
         )
-    requested = {k for k, names in BOOKS.items() if any(n in q for n in names)}
+    names_by_edition = {
+        **BOOKS,
+        "sangraha": ("sangraha", "samgraha", "संग्रह", "सङ्ग्रह"),
+        "bhela": ("bhela", "भेल"),
+        "chakradatta": ("chakradatta", "cakradatta", "चक्रदत्त"),
+    }
+    requested = {
+        k for k, names in names_by_edition.items() if any(n in q for n in names)
+    }
     return [
         (
             doc,
@@ -242,7 +325,11 @@ def index_vectors(conn):
 def anchors(q, keys):
     explicit = LOC.findall(q)[:6]
     if explicit:
-        return explicit
+        # Hridaya pads verse numbers to three digits, including user-entered 1.1.8.
+        return [
+            re.sub(r"^(ah[.]\d+[.]\d+[.])(\d+)", lambda m: m[1] + m[2].zfill(3), v)
+            for v in explicit
+        ]
     result = []
     if "guna" in keys:
         for key, suffix in zip(("vata", "pitta", "kapha"), ("011a", "011c", "012a")):
@@ -283,6 +370,15 @@ def cosine(keys, doc):
     return sum(weights.get(k, 0) for k in doc) / norm if norm else 0
 
 
+def locator_pattern(value):
+    prefix = re.escape(value)
+    if value.startswith("as."):
+        prefix = prefix.replace(r"as\.sa\.", r"as\.[sś][aā]\.").replace(
+            r"as\.su\.", r"as\.s[uū]\."
+        )
+    return "^" + prefix + ("[a-z]*" if value[-1].isdigit() else "") + "$"
+
+
 def retrieve(question, limit=12):
     import psycopg
 
@@ -290,6 +386,8 @@ def retrieve(question, limit=12):
     keys = concepts(q)
     locs = anchors(q, keys)
     groups = probes(q, keys)
+    if not locs and keys and keys <= {"dvividha", "trividha", "nitya"}:
+        return []
     if not groups and not locs and not keys:
         return []
     limit = max(1, min(int(limit), 24))
@@ -305,10 +403,8 @@ def retrieve(question, limit=12):
 
         if locs:
             fetch(
-                "("
-                + " OR ".join("lower(s.source_locator) LIKE %s" for _ in locs)
-                + ")",
-                [x + "%" for x in locs],
+                "(" + " OR ".join("lower(s.source_locator) ~ %s" for _ in locs) + ")",
+                [locator_pattern(x) for x in locs],
             )
         if not LOC.search(q):
             try:
@@ -319,6 +415,26 @@ def retrieve(question, limit=12):
                             "SELECT to_regclass('classical_vector')"
                         ).fetchone()[0]
                     ):
+                        # Reserve candidates for passages that cover the entire question.
+                        # A broad overlap limit can otherwise fill with one common term.
+                        if 1 < len(keys) <= 8:
+                            fetch(
+                                "v.dimensions @> %s::text[]", [sorted(keys)], VECTOR, 24
+                            )
+                        if 2 < len(keys) <= 8 and len(pool) < 12:
+                            # A facet may be implicit or expressed in a neighbouring half-verse.
+                            # Include near-complete matches without scanning for every subset.
+                            subsets = [keys - {k} for k in sorted(keys)]
+                            fetch(
+                                "("
+                                + " OR ".join(
+                                    "v.dimensions @> %s::text[]" for _ in subsets
+                                )
+                                + ")",
+                                [sorted(part) for part in subsets],
+                                VECTOR,
+                                48,
+                            )
                         dims = keys.union(*(RELATED.get(k, ()) for k in keys))
                         fetch("v.dimensions && %s::text[]", [sorted(dims)], VECTOR, 96)
             except psycopg.errors.QueryCanceled:
@@ -353,13 +469,24 @@ def rank(rows, keys, groups, locs, limit):
         matched = {i for i, g in enumerate(groups) if any(f in norm for f in g)}
         exact = any(
             re.fullmatch(
-                re.escape(x) + ("[a-z]*" if x[-1].isdigit() else ""), loc.lower()
+                re.escape(x) + ("[a-z]*" if x[-1].isdigit() else ""), fold(loc)
             )
             for x in locs
         )
         if locs and not exact and not groups:
             continue
-        similarity = cosine(keys, dimensions(t))
+        doc_keys = dimensions(t)
+        # Do not let incidental number/frequency matches count as topical evidence.
+        topics = keys - {"dvividha", "trividha", "nitya"}
+        if (
+            not exact
+            and topics
+            and not doc_keys.intersection(
+                topics.union(*(RELATED.get(k, ()) for k in topics))
+            )
+        ):
+            continue
+        similarity = cosine(keys, doc_keys)
         score = 100 * exact + len(matched) + 2 * similarity
         if score:
             candidates.append((score, matched, row))
@@ -385,6 +512,9 @@ def rank(rows, keys, groups, locs, limit):
             dict(
                 text=t,
                 source_identifier=loc,
+                locator_kind="import_sequence"
+                if loc.startswith("generated-")
+                else "edition",
                 source_file=title,
                 source_url=url,
                 licence=lic,
