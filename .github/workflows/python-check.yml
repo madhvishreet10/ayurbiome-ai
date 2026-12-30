@@ -66,7 +66,7 @@ jobs:
 
       - name: Test Block 8 citation provenance
         working-directory: source/backend
-        run: python -m unittest -v test_citation_authenticity
+        run: python -m unittest -v test_citation_authenticity test_publication_verification
 
       - name: Upload validated SQLite database
         uses: actions/upload-artifact@v4
