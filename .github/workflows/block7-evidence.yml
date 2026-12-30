@@ -7,6 +7,8 @@ on:
       - 'source/backend/evidence_intelligence.py'
       - 'source/backend/test_evidence_intelligence.py'
       - 'source/backend/research_api.py'
+      - 'source/backend/study_assessment.py'
+      - 'source/backend/test_study_assessment.py'
 jobs:
   evidence:
     runs-on: ubuntu-latest
@@ -15,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m py_compile research_api.py evidence_intelligence.py
+      - run: python -m py_compile research_api.py evidence_intelligence.py study_assessment.py
         working-directory: source/backend
-      - run: python -m unittest -v test_evidence_intelligence
+      - run: python -m unittest -v test_evidence_intelligence test_study_assessment
         working-directory: source/backend
