@@ -89,6 +89,17 @@ def dispatch(handler, method, path):
         return True
     try:
         _config()
+        if method == "GET" and path == "/api/library/reviewed-studies":
+            from urllib.parse import urlparse, parse_qs
+            from reviewed_study_store import reviewed_study_report
+            ids = parse_qs(urlparse(handler.path).query).get("document_id", [])
+            try:
+                with _db() as conn:
+                    report = reviewed_study_report(conn, ids)
+                _json(handler, report)
+            except ValueError:
+                _json(handler, {"error": "Invalid document identifiers."}, 400)
+            return True
         if method == "POST" and path == "/api/library/import-europe-pmc":
             from import_europe_pmc_metadata import ingest
             if not _INGEST_LOCK.acquire(blocking=False):
