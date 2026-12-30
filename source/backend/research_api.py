@@ -233,7 +233,7 @@ def ask_gemini(question, context):
       "Do not invent citations, DOI/PMID, mechanisms, target direction, clinical outcomes, or Ayurvedic quotations. "
       "For academic questions, provide a structured scholarly answer appropriate to the question: definition, etymology, composition, properties, locations, classifications, functions, pathological changes and management only where relevant and supported. Use headings and tables when helpful. Cite each substantive claim close to its supporting passage. Quote Sanskrit only verbatim from retrieved text; distinguish editorial material and model translations. Never fabricate missing sections or present modern physiological analogies as established equivalence. If a source is absent, identify the gap explicitly. "
 
-      "Use [S1], [S2] citations only for IDs in source_catalog below; never invent an ID, DOI, PMID, or URL. "
+      "Use citations only for exact IDs in source_catalog below; never invent an ID, DOI, PMID, or URL. Allowed citation tokens: " + ", ".join("["+s["source_id"]+"]" for s in context.get("source_catalog",[])) + ". "
       "Separate database association, in-vitro/animal/human evidence, classical formulation record, and clinical evidence. "
       "Never call an association proof of efficacy. State when IMPPAT source rows lack primary literature citations. "
       "If the question asks about a classical Ayurvedic doctrine not represented in the retrieved data, say the current corpus cannot verify it. "
@@ -414,6 +414,8 @@ class Handler(BaseHTTPRequestHandler):
                             source["source_type"] = "CLASSICAL_TEXT"
                             record["source_id"] = source["source_id"]
                             break
+                if not catalog:
+                    return self.send_json({"answer":"No verified source records were retrieved for this question. The current retrieval system cannot support a cited answer.","sources":[],"retrieved_context":context},200)
                 context["source_catalog"] = catalog
                 context["conversation_history_unverified"] = recent
                 try:
@@ -431,7 +433,7 @@ class Handler(BaseHTTPRequestHandler):
                     answer = ask_gemini(question + "\nRegenerate using only the exact allowed citation IDs in the supplied catalog. Do not invent references.", correction_context)
                     cited_ids = set(re.findall(r"\[(S\d+)\]", answer))
                     if cited_ids - valid_ids:
-                        return self.send_json({"error":"Citation verification failed after one correction attempt. Try a narrower question.","sources":catalog},502)
+                        return self.send_json({"error":"Citation verification failed: "+str(len(catalog))+" retrieved sources; unsupported IDs: "+", ".join(sorted(cited_ids-valid_ids)[:10]),"sources":catalog},502)
                 return self.send_json({"answer":answer, "sources":context["source_catalog"], "retrieved_context":context,
                     "evidence_policy":"Only retrieved records are supplied to the model; model-generated mechanisms are not accepted as database facts."})
         except urllib.error.HTTPError as exc:
