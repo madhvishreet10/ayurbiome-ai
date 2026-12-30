@@ -362,8 +362,9 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     from classical_retrieval import retrieve
                     context["classical_sources"] = retrieve(retrieval_question)
-                except Exception:
-                    context["classical_retrieval_note"] = "Classical retrieval unavailable; do not infer classical claims."
+                except Exception as exc:
+                    print("Classical retrieval failed:", type(exc).__name__, flush=True)
+                    return self.send_json({"error":"Classical retrieval failed: "+type(exc).__name__},503)
 
                 requested_plant = str(body.get("plant", "")).strip()
                 if requested_plant:
