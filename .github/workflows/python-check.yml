@@ -71,6 +71,10 @@ jobs:
         working-directory: source/backend
         run: python -m unittest -v test_citation_authenticity test_publication_verification
 
+      - name: Test research full-text acquisition
+        working-directory: source/backend
+        run: python -m unittest -v test_acquire_europe_pmc_fulltext
+
       - name: Test conversational controls
         working-directory: source/backend
         run: python -m unittest -v test_conversation
