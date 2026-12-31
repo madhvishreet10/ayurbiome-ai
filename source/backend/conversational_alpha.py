@@ -1,7 +1,7 @@
 """Evidence-aware streaming chat. No user prompts are stored by this service."""
 import json,os,re,sqlite3
 from conversation import retrieval_query,topics,language_hint
-from openai_provider import stream
+from openai_provider import stream,generate
 import alpha_access
 PERSONALITY = """You are AyurBiome, a warm, intellectually curious Ayurveda and science learning assistant.
 Answer naturally in the user's language, including Roman Hinglish. Adapt depth to the question.
@@ -81,7 +81,7 @@ def validate_block(block,allowed):
         raise ValueError
     return ids
 
-def events(request,authorized,exhibit,language_ok):
+def events(request,authorized,exhibit,language_ok,*,streaming=True):
     q,history,memory=request
     rows,lang,hint=context(q,history,exhibit)
     if not authorized or not alpha_access.ready():
@@ -93,7 +93,8 @@ def events(request,authorized,exhibit,language_ok):
     cited=set()
     answer=buf=""
     try:
-        for token in stream(prompt,instructions=PERSONALITY):
+        parts=stream(prompt,instructions=PERSONALITY) if streaming else [generate(prompt,instructions=PERSONALITY,max_output_tokens=1100)]
+        for token in parts:
             buf+=token
             while "\n\n" in buf:
                 block,buf=buf.split("\n\n",1)
@@ -107,3 +108,12 @@ def events(request,authorized,exhibit,language_ok):
         yield dict(answer=answer,generated=True,mode="GPT · Sources linked" if cited else "GPT · General background",sources=[r for r in rows if r["source_id"] in cited])
     except Exception:
         yield fallback(rows,lang,True)
+
+def converse(payload,auth):
+    """Compatibility entry point for existing authenticated server callers."""
+    from alpha_server import exhibit,language_ok
+    if not alpha_access.gateway(auth) or not alpha_access.ready():
+        return {"answer":"Conversational access unavailable.","mode":"GPT unavailable","sources":[]}
+    result=list(events(validate(payload),True,exhibit,language_ok,streaming=False))[-1]
+    result["mode"]="Live "+result["mode"] if result["generated"] else "GPT unavailable"
+    return result

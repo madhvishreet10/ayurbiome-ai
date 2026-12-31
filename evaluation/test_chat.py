@@ -48,6 +48,7 @@ class Chat(unittest.TestCase):
         self.assertIn("default-src 'none'",self.call("/")[1]["Content-Security-Policy"])
     def test_render_durable_only(self):
         os.environ.update(RENDER="true")
+        os.environ.pop("AI_USAGE_SQLITE")
         self.assertFalse(access.ready())
         os.environ["ALPHA_USAGE_DATABASE_URL"]="postgresql://db.example/production"
         self.assertFalse(access.ready())

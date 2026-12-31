@@ -49,7 +49,7 @@ def ready():
     # New deployment requires a separate explicit funding switch. Never use a production DSN.
     try:
         return bool(os.getenv("ALPHA_GPT")=="enabled" and os.getenv("ALPHA_CHAT_FUNDED")=="yes"
-            and os.getenv("OPENAI_API_KEY") and (alpha_ledger_dsn() if os.getenv("RENDER") else os.path.isabs(os.getenv("AI_USAGE_SQLITE","")))
+            and os.getenv("OPENAI_API_KEY") and ((alpha_ledger_dsn() and not os.getenv("AI_USAGE_SQLITE")) if os.getenv("RENDER") else (os.path.isabs(os.getenv("AI_USAGE_SQLITE","")) and not os.getenv("ALPHA_USAGE_DATABASE_URL")))
             and not os.getenv("AI_USAGE_DATABASE_URL")
             and min(int(os.getenv(k,"0")) for k in ("AI_TOTAL_CALL_LIMIT","AI_DAILY_CALL_LIMIT"))>0)
     except ValueError:return False
