@@ -40,6 +40,20 @@ class Library:
                 content_rowid='rowid', tokenize='unicode61 remove_diacritics 2');
         """)
 
+    @classmethod
+    def copy_snapshot(cls, old, out):
+        """Create an isolated working copy, refusing any existing target."""
+        import shutil
+
+        if out.resolve().is_relative_to(old.resolve()):
+            raise ValueError("Output must be outside input")
+        shutil.copytree(old, out)
+        lib = cls.__new__(cls)
+        lib.assets = out / "assets"
+        lib.db = sqlite3.connect(out / "library.sqlite")
+        lib.db.execute("PRAGMA foreign_keys=ON")
+        return lib
+
     def add(
         self,
         title,

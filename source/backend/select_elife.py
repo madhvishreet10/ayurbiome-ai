@@ -13,7 +13,7 @@ TOPICS = [
     r"inflammation|inflammatory|oxidative stress|obesity|diabetes|metabolic syndrome|chronic pain|arthritis",
 ]
 TERMS = [re.compile(r"\b(?:" + term + r")\b", re.IGNORECASE) for term in TOPICS]
-CC = re.compile(r"https?://creativecommons.org/licenses/by/[34]\.0/?")
+CC = re.compile(r"https?://creativecommons.org/licenses/by/[234]\.0/?")
 HREF = "{http://www.w3.org/1999/xlink}href"
 
 
