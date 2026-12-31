@@ -11,32 +11,76 @@ function storage(key, value) {
       "Browser storage unavailable or full. Check browser site data to verify saved items.";
   }
 }
+const studyKey = "ayurbiome.questions.v1";
+const fields = ["level", "language", "format", "goal"];
 const prefs = storage(prefKey),
   saved = storage(chatKey);
 $("remember").checked = !!prefs;
 $("saveChats").checked = !!saved;
-if (prefs) {
-  $("language").value = prefs.language;
-  $("level").value = prefs.level;
+function applyPreferences(values) {
+  for (const field of fields) {
+    const select = $(field);
+    select.value = values?.[field] ?? "";
+    if (select.selectedIndex === -1) select.selectedIndex = 0;
+  }
 }
-const choices = () => ({
-  language: $("language").value,
-  level: $("level").value,
-});
+applyPreferences(prefs);
+const choices = () =>
+  Object.fromEntries(fields.map((key) => [key, $(key).value]));
 let chats = Array.isArray(saved) ? saved : [],
   current = chats[0] || [],
   pending;
-function save() {
+function savePreferences() {
   storage(prefKey, $("remember").checked ? choices() : null);
+}
+function saveChats() {
   storage(chatKey, $("saveChats").checked ? chats : null);
 }
-for (const id of ["remember", "saveChats", "language", "level"])
-  $(id).onchange = save;
+for (const id of ["remember", ...fields]) $(id).onchange = savePreferences;
+$("saveChats").onchange = saveChats;
 window.addEventListener("storage", (e) => {
-  if (!e.key || [prefKey, chatKey].includes(e.key)) location.reload();
+  if (!e.key || e.key === prefKey) {
+    const values = storage(prefKey);
+    if ($("remember").checked) applyPreferences(values);
+    $("remember").checked = !!values;
+  }
+  if ((!e.key || e.key === chatKey) && $("saveChats").checked) {
+    // Never overwrite another tab's deletion or discard an unsent draft.
+    $("saveChats").checked = false;
+    const draft = $("question").value;
+    const latest = storage(chatKey);
+    chats = Array.isArray(latest) ? latest : [];
+    openChat(chats[0] || []);
+    $("question").value = draft;
+    $("askStatus").textContent =
+      "History changed in another tab. Saving paused here.";
+  }
+  if (!e.key || e.key === studyKey) studyList();
 });
+function studyList() {
+  const list = $("studyList");
+  list.replaceChildren();
+  const questions = storage(studyKey) || [];
+  if (!questions.length) node(list, "p", "No saved questions yet.");
+  for (const q of questions) {
+    const row = node(list, "div", null, "studyRow");
+    node(row, "button", q, "secondary").onclick = () => {
+      $("settings").close();
+      openChat();
+      $("question").value = q;
+    };
+    node(row, "button", "Forget").onclick = () => {
+      const updated = (storage(studyKey) || []).filter((x) => x !== q);
+      storage(studyKey, updated.length ? updated : null);
+      studyList();
+    };
+  }
+}
 $("drawer").open = innerWidth > 760;
-$("preferences").onclick = () => $("settings").showModal();
+$("preferences").onclick = () => {
+  studyList();
+  $("settings").showModal();
+};
 $("tools").onclick = () => $("workspace").showModal();
 function node(parent, tag, content, cls) {
   const el = document.createElement(tag);
@@ -89,6 +133,36 @@ function renderAnswer(turn) {
     wrap.tabIndex = 0;
     table.replaceWith(wrap);
     wrap.append(table);
+  }
+  if (!turn.social) {
+    const actions = node(article, "div", null, "learningActions");
+    const save = node(
+      actions,
+      "button",
+      "Save question on this browser",
+      "secondary",
+    );
+    save.onclick = () => {
+      const items = storage(studyKey) || [];
+      if (!items.includes(turn.question))
+        storage(studyKey, [turn.question, ...items]);
+      if (storage(studyKey)?.includes(turn.question))
+        $("askStatus").textContent = "Saved in Preferences & memory.";
+    };
+    if (turn === current.at(-1)) {
+      for (const [label, question] of [
+        ["Simplify", "Explain it more simply"],
+        ["Go deeper", "Go deeper"],
+        ["Check evidence", "What about the evidence?"],
+      ]) {
+        node(actions, "button", label, "secondary").onclick = () => {
+          if (!pending) {
+            $("question").value = question;
+            $("question").focus();
+          }
+        };
+      }
+    }
   }
   const cards = new Map();
   for (const s of turn.sources) {
@@ -177,6 +251,14 @@ function openChat(chat = []) {
   pending = null;
   current = chat;
   clearPlant();
+  const last = chat.at(-1);
+  if (last?.plant) {
+    selectedPlant = last.plant;
+    $("graphStatus").textContent = last.plantName;
+    $("graph").textContent =
+      "Plant restored for chat. Select it in search to reload the graph.";
+    showPlant();
+  }
   $("question").value = "";
   $("ask").disabled = false;
   $("question").readOnly = false;
@@ -190,15 +272,18 @@ $("newChat").onclick = () => openChat();
 $("deleteChat").onclick = () => {
   chats = chats.filter((c) => c !== current);
   openChat();
-  save();
+  saveChats();
 };
 $("erase").onclick = () => {
   chats = [];
   $("remember").checked = $("saveChats").checked = false;
-  $("language").selectedIndex = $("level").selectedIndex = 0;
+  applyPreferences(null);
   $("settings").close();
   openChat();
-  save();
+  saveChats();
+  savePreferences();
+  storage(studyKey, null);
+  studyList();
 };
 for (const b of $("examples").children)
   b.onclick = () => {
@@ -215,19 +300,22 @@ $("composer").onsubmit = async (e) => {
   e.preventDefault();
   const question = $("question").value.trim();
   if (!question || pending) return;
+  const plant = selectedPlant || "";
   const plantName = selectedPlant ? $("graphStatus").textContent : "";
   const controller = (pending = new AbortController());
   const timeout = setTimeout(() => controller.abort(), 90000);
   $("ask").disabled = $("question").readOnly = true;
   $("failure").textContent = "";
   $("askStatus").textContent = "Retrieving evidence…";
-  const history = current
-    .filter((t) => !t.social)
-    .slice(-3)
-    .flatMap((t) => [
-      { role: "user", content: t.question.slice(0, 800) },
-      { role: "assistant", content: t.answer.slice(0, 800) },
-    ]);
+  const turns = current.filter((t) => !t.social);
+  const recent = turns.slice(-3);
+  // Keep the topic when several consecutive messages only request another explanation.
+  const topic = turns.findLast((t) => !t.continuation);
+  if (topic && recent.every((t) => t.continuation)) recent[0] = topic;
+  const history = recent.flatMap((t) => [
+    { role: "user", content: t.question.slice(0, 800) },
+    { role: "assistant", content: t.answer.slice(0, 800) },
+  ]);
   try {
     const result = await request("/api/ask", {
       method: "POST",
@@ -236,7 +324,7 @@ $("composer").onsubmit = async (e) => {
       body: JSON.stringify({
         question,
         history,
-        plant: selectedPlant || "",
+        plant,
         ...choices(),
       }),
     });
@@ -245,15 +333,17 @@ $("composer").onsubmit = async (e) => {
       throw new Error();
     current.push({
       plantName,
+      plant,
       question,
       answer: result.answer,
       sources: result.sources || [],
       social: !!result.social,
+      continuation: !!result.continuation,
     });
     chats = [current, ...chats.filter((c) => c !== current)];
     $("question").value = "";
     render();
-    if ($("saveChats").checked) storage(chatKey, chats);
+    if ($("saveChats").checked) saveChats();
     $("askStatus").textContent = "Answer ready";
   } catch {
     if (pending === controller) {
@@ -270,4 +360,4 @@ $("composer").onsubmit = async (e) => {
     }
   }
 };
-render();
+openChat(current);

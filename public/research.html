@@ -62,11 +62,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 <h2 id="settingsTitle">Learning preferences</h2>
 <label>Reply language<select id="language"><option value="auto">Match question</option><option value="en">English</option><option value="hi">हिन्दी</option><option value="mixed">Hinglish</option><option value="sa">संस्कृतम्</option></select></label>
 <label>Explanation level<select id="level"><option value="adaptive">Adaptive</option><option value="intro">Beginner</option><option value="student">Undergraduate</option><option value="research">Researcher</option></select></label>
-<p>These choices guide wording only. Each question sends them and up to six recent messages to the configured research API for context. Avoid personal information.</p>
+<label>Learning goal<select id="goal"><option value="adaptive">Follow my question</option><option value="understand">Build understanding</option><option value="exam">Prepare for exams</option><option value="practice">Guided practice</option><option value="appraise">Appraise research</option></select></label>
+<label>Teaching style<select id="format"><option value="adaptive">Adaptive</option><option value="brief">Brief takeaway</option><option value="steps">Step by step</option><option value="compare">Compare side by side</option></select></label>
+<p>These choices guide wording only. Each question sends them and up to six recent messages to the research API for context. If enabled, GPT or the optional Gemini fallback processes this information with retrieved passages. Avoid personal information.</p>
 <label><input type="checkbox" id="remember"> Remember these preferences on this browser</label>
 <label><input type="checkbox" id="saveChats"> Save conversations and sources on this browser</label>
 <p>Anyone using this browser profile can read saved data. Uncheck to erase that saved category. Unsaved chats last until reload.</p>
-<button id="erase">Forget preferences and clear all chats</button>
+<h3>Saved study questions</h3>
+<p>Save individual questions from chat to revisit on this browser. These stay separate from chat history. Selecting one opens a draft for you to review before sending.</p>
+<div id="studyList"></div>
+<button id="erase">Forget preferences, saved questions and all chats</button>
 </dialog>
 <dialog id="workspace" aria-labelledby="workspaceTitle">
 <form method="dialog"><button class="close">Return to chat</button></form>

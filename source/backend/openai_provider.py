@@ -1,36 +1,43 @@
-"""OpenAI Responses adapter; disabled unless explicitly configured."""
+"""Bounded, stateless OpenAI Responses generation."""
 import json
 import os
-import urllib.request
 import threading
+import urllib.request
+from usage_budget import reserve, record_tokens
 
-_lock = threading.Lock()
-_calls = 0
 _slots = threading.BoundedSemaphore(1)
 
-def generate(prompt, *, opener=None):
-    global _calls
-    key = os.environ.get("OPENAI_API_KEY", "")
-    model = os.environ.get("OPENAI_MODEL", "")
+
+class ProviderBusy(RuntimeError):
+    pass
+
+
+def generate(prompt, *, instructions="", opener=None):
+    key = os.environ.get("OPENAI_API_KEY")
+    model = os.environ.get("OPENAI_MODEL", "gpt-4.1-mini")
     if not key or not model:
         raise RuntimeError("OpenAI provider not configured")
-    if len(prompt.encode("utf-8")) > 60000:
-        raise ValueError("Prompt exceeds configured size")
-    limit = min(20, max(0, int(os.environ.get("OPENAI_TEST_CALL_LIMIT", "0"))))
-    with _lock:
-        if _calls >= limit:
-            raise RuntimeError("OpenAI test allowance exhausted")
-        _calls += 1
     if not _slots.acquire(blocking=False):
-        raise RuntimeError("OpenAI provider busy")
+        raise ProviderBusy("Provider busy")
     try:
-        payload = json.dumps({"model":model,"input":prompt,"max_output_tokens":2048,"store":False}).encode()
-        request = urllib.request.Request("https://api.openai.com/v1/responses",data=payload,headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"},method="POST")
-        with (opener or urllib.request.urlopen)(request,timeout=45) as response:
-            data = json.loads(response.read(2000000))
+        payload = json.dumps({"model": model, "instructions": instructions, "input": prompt,
+                              "max_output_tokens": 2048, "store": False}).encode()
+        request = urllib.request.Request("https://api.openai.com/v1/responses", data=payload,
+            headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"}, method="POST")
+        request_id = reserve("openai", len(prompt.encode()) + len(instructions.encode()))
+        with (opener or urllib.request.urlopen)(request, timeout=45) as response:
+            data = json.loads(response.read(2_000_000))
+        if not isinstance(data, dict):
+            raise RuntimeError("Invalid response")
+        usage = data.get("usage")
+        if isinstance(usage, dict):
+            record_tokens(request_id, usage.get("input_tokens"), usage.get("output_tokens"))
         if data.get("status") != "completed":
             raise RuntimeError("Incomplete OpenAI response")
-        result = "\n".join(part["text"] for item in data.get("output",[]) if item.get("type")=="message" for part in item.get("content",[]) if part.get("type")=="output_text")
+        result = "\n".join(part["text"] for item in data.get("output", [])
+                           if isinstance(item, dict) and item.get("type") == "message"
+                           for part in item.get("content", [])
+                           if isinstance(part, dict) and part.get("type") == "output_text")
         if not result.strip():
             raise RuntimeError("Empty OpenAI response")
         return result

@@ -77,7 +77,7 @@ jobs:
 
       - name: Test conversational controls
         working-directory: source/backend
-        run: python -m unittest -v test_conversation
+        run: python -m unittest -v test_conversation test_intelligence
 
       - name: Browser acceptance tests
         run: |

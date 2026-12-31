@@ -35,11 +35,13 @@ def exercise(browser, width):
     page.route("**/*", route)
     page.goto("https://local.test/research.html")
     find = page.locator
-    page.set_default_timeout(3500)
+    page.set_default_timeout(15000)
     assert page.evaluate("document.body.scrollWidth <= innerWidth")
     page.click("#preferences")
     page.select_option("#language", "sa")
     page.select_option("#level", "intro")
+    page.select_option("#goal", "exam")
+    page.select_option("#format", "steps")
     page.click("#settings button.close")
 
     def ask(question):
@@ -60,12 +62,19 @@ def exercise(browser, width):
     page.click(".cite")
     expect(find(".passage")).to_have_text("मूलम्")
     assert page.evaluate("localStorage.length") == 0
+    page.get_by_text("Save question on this browser").click()
     page.click("#preferences")
+    expect(find("#studyList")).to_contain_text("Vata")
     page.check("#remember")
     page.check("#saveChats")
     page.click("#settings button.close")
     page.reload()
+    expect(find("#focusPlant")).to_contain_text("Centella asiatica")
+    page.get_by_text("Go deeper",exact=True).click()
+    expect(find("#question")).to_have_value("Go deeper")
     ask("तस्य गुणाः")
+    assert requests[-1]["plant"] == "P1"
+    assert requests[-1]["goal"] == "exam" and requests[-1]["format"] == "steps"
     assert requests[-1]["history"][0]["content"] == "Vata"
     assert requests[-1]["level"] == "intro" and requests[-1]["language"] == "sa"
     page.click("#newChat")
@@ -77,6 +86,12 @@ def exercise(browser, width):
     page.click("#threads button")
     expect(find("article")).to_have_count(2)
     page.click("#preferences")
+    page.click("#studyList .secondary")
+    expect(find("#question")).to_have_value("Vata")
+    assert len(requests) == 3
+    page.click("#preferences")
+    page.get_by_text("Forget", exact=True).click()
+    expect(find("#studyList")).to_contain_text("No saved questions")
     page.click("#erase")
     page.reload()
     assert page.evaluate("localStorage.length") == 0

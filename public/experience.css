@@ -264,3 +264,20 @@ textarea:focus-visible {
     flex: auto;
   }
 }
+.learningActions,
+.studyRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+  font-size: 13px;
+}
+.learningActions button {
+  padding: 8px 10px;
+}
+.studyRow .secondary {
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
