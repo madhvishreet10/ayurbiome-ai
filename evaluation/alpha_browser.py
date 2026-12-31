@@ -1,5 +1,7 @@
 """Run with the local Alpha server, GPT disabled."""
 
+import os
+import re
 import shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -59,6 +61,14 @@ with sync_playwright() as pw:
             ask("Quiz me", "dry")
             ask("Vata", "Correct!")
             if online:
+                if os.getenv("TEST_ALPHA_SNAPSHOT") == "1":
+                    ask("Agni", "Retrieved original passages")
+                    ref = page.locator("article").last.locator("details").first
+                    ref.locator("summary").click()
+                    expect(ref.locator("q")).not_to_be_empty()
+                    expect(ref.locator("a").first).to_have_attribute(
+                        "href", re.compile("^https://")
+                    )
                 page.route("**/api/alpha", lambda route: route.abort())
                 ask("Kapha", "heavy")
                 expect(page.locator("#mode")).to_contain_text("API unavailable")
