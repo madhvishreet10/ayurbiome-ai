@@ -91,3 +91,24 @@ The offline wire test stops a synthetic request before it leaves the
 process. Simulated transfers and local restores do not verify live R2
 access. Verify free storage and operation allowances before any live transfer.
 Keep the bucket private and do not route backup files through the preview.
+
+## Institutional end-to-end verification
+
+Run the following from the repository with backend dependencies installed.
+Use a private scratch directory with capacity for two expanded copies and a
+download. Supply the manifest digest from a separately trusted record.
+
+    python evaluation/institutional_roundtrip.py "$PRIVATE_BACKUP_DIR" "$TRUSTED_MANIFEST_SHA256"
+
+The default is offline. It checks both checksums, restores to fresh private
+storage, verifies the 1,314 / 313,541 / 662 inventory, checks every FTS5
+posting against its external content and exercises combined retrieval.
+The FTS5 integrity operation runs only on the isolated copy in a transaction
+that rolls back. The database digest must remain unchanged.
+
+Append --upload only with private bucket access, sufficient included quota
+and working SigV4 signing. This checks authenticated prefix access, runs the
+existing conditional writes with SHA-256 readback, then independently
+downloads and verifies a second restoration before reporting object keys.
+A failed attempt may leave an object. Retry with the same pin to verify
+existing content without overwriting it.
