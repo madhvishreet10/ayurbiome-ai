@@ -1,0 +1,100 @@
+{
+  "status": "DISCOVERY_TARGETS_NOT_IMPORTED",
+  "collections": [
+    {
+      "domain": "Ayurveda",
+      "sources": [
+        {
+          "name": "SARIT",
+          "url": "https://sarit.indology.info/"
+        },
+        {
+          "name": "NIIMH e-Nighantu",
+          "url": "https://niimh.res.in/ebooks/e-Nighantu/"
+        },
+        {
+          "name": "CCRAS",
+          "url": "https://ccras.nic.in/"
+        },
+        {
+          "name": "PCIM&H",
+          "url": "https://pcimh.gov.in/"
+        }
+      ],
+      "subjects": [
+        "Samhita",
+        "Nighantu",
+        "Dravyaguna",
+        "Rasashastra",
+        "Bhaishajya Kalpana",
+        "Kayachikitsa",
+        "Shalya",
+        "Shalakya",
+        "Prasuti Tantra",
+        "Kaumarabhritya",
+        "Agada Tantra",
+        "Swasthavritta",
+        "Roga Nidana",
+        "Panchakarma"
+      ]
+    },
+    {
+      "domain": "Modern medicine",
+      "sources": [
+        {
+          "name": "OpenStax Anatomy and Physiology",
+          "url": "https://openstax.org/details/books/anatomy-and-physiology-2e"
+        },
+        {
+          "name": "NCBI Bookshelf",
+          "url": "https://www.ncbi.nlm.nih.gov/books/"
+        },
+        {
+          "name": "WHO publications",
+          "url": "https://www.who.int/publications"
+        },
+        {
+          "name": "OpenStax Microbiology",
+          "url": "https://openstax.org/details/books/microbiology"
+        }
+      ],
+      "subjects": [
+        "Anatomy",
+        "Physiology",
+        "Biochemistry",
+        "Pathology",
+        "Microbiology",
+        "Pharmacology",
+        "Medicine",
+        "Surgery",
+        "Obstetrics and Gynaecology",
+        "Paediatrics",
+        "Community Medicine",
+        "Forensic Medicine"
+      ]
+    },
+    {
+      "domain": "Research",
+      "sources": [
+        {
+          "name": "Europe PMC",
+          "url": "https://europepmc.org/"
+        },
+        {
+          "name": "PubMed Central",
+          "url": "https://pmc.ncbi.nlm.nih.gov/"
+        },
+        {
+          "name": "Shodhganga",
+          "url": "https://shodhganga.inflibnet.ac.in/"
+        }
+      ]
+    }
+  ],
+  "policy": {
+    "default": "METADATA_ONLY",
+    "full_text": "Require item-level verified reuse permission and provenance before acquisition and indexing",
+    "commercial": "Exclude noncommercial and incompatible rights from commercial serving",
+    "clinical": "Do not infer clinical efficacy from metadata or classical use"
+  }
+}

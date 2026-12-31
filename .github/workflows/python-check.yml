@@ -6,7 +6,10 @@ name: AyurBiome Builder Validation
       - main
       - integration-block6-7
       - blocks8-10-development
+      - release-candidate-6-10
     paths:
+      - 'public/**'
+      - 'tests/**'
       - 'source/backend/**'
       - '.github/workflows/**'
   pull_request:
@@ -67,6 +70,20 @@ jobs:
       - name: Test Block 8 citation provenance
         working-directory: source/backend
         run: python -m unittest -v test_citation_authenticity test_publication_verification
+
+      - name: Test research full-text acquisition
+        working-directory: source/backend
+        run: python -m unittest -v test_acquire_europe_pmc_fulltext
+
+      - name: Test conversational controls
+        working-directory: source/backend
+        run: python -m unittest -v test_conversation
+
+      - name: Browser acceptance tests
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/research_browser.py
 
       - name: Upload validated SQLite database
         uses: actions/upload-artifact@v4
