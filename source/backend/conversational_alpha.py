@@ -1,7 +1,13 @@
 """Evidence-aware streaming chat. No user prompts are stored by this service."""
 
 import json, os, re, sqlite3
-from conversation import retrieval_query, topics, language_hint
+from conversation import (
+    retrieval_query,
+    topics,
+    language_hint,
+    QUALITY_TOPICS,
+    checked_answer,
+)
 from openai_provider import stream, generate
 import alpha_access
 
@@ -55,19 +61,39 @@ def validate(data):
 
 
 def context(q, history, exhibit):
+    prior = [t["content"] for t in reversed(history) if t["role"] == "user"]
     hint = language_hint(q)
+    if re.search(r"\b(isko|iska|iski|isse|chhota|bataiye|samjha|karo)\b", q, re.I):
+        hint = "informal Roman Hinglish, Hindi grammar in Latin letters"
+    if re.search(
+        r"\b(does|could|would|is there|control|evidence|explain|shared|what|start)\b",
+        q,
+        re.I,
+    ) and hint.startswith("the user's"):
+        hint = "English only"
     if hint.startswith("the user's"):
         hint = next(
             (
-                language_hint(t["content"])
-                for t in reversed(history)
-                if t["role"] == "user"
+                language_hint(t)
+                for t in prior
+                if not language_hint(t).startswith("the user's")
             ),
             hint,
         )
     lang = 1 if hint.startswith("Hindi") else 2 if "Hinglish" in hint else 0
     query = retrieval_query(q, history)
     keys = topics(query)
+    if re.search(
+        r"shared|both|in common|तुलना|दोनों|समान|dono|compare it|compare them", q, re.I
+    ):
+        for prev in prior:
+            if len(keys) >= 2:
+                break
+            keys.update(topics(prev))
+            if topics(prev) and not re.search(
+                r"compar|तुलना|shared|both|dono|दोनों", prev, re.I
+            ):
+                break
     ids = [
         i
         for i, k in enumerate(("vata", "pitta", "kapha", "dhatu", "mala"))
@@ -149,6 +175,60 @@ def validate_block(block, allowed):
     return ids
 
 
+def review_evidence(answer, rows, lang, hint, q):
+    """Reject observed attribution and translation failures, without asserting entailment."""
+    if lang == 2 and not re.search(
+        r"\b(ke|ka|ki|hai|hain|aur|mein|hota|hote|kya|kaun|karo|batao|se|ko|nahi|sa|isko)\b",
+        answer,
+        re.I,
+    ):
+        raise ValueError("Expected Roman Hinglish")
+    if hint == "English only" and re.search(
+        r"\b(nahi|zyada|hai|hain|hota|hoti)\b", answer, re.I
+    ):
+        raise ValueError("Unexpected language switch")
+    if any(r["source_type"] == "OBSERVATIONAL_METHODS" for r in rows):
+        if re.search(
+            r"only live bacteria|only living|ensur(?:es|ing).*accurat|only breaks down DNA|require different tests|RNA.{0,50}(?:prove|only)|intercalating dye",
+            answer,
+            re.I,
+        ):
+            raise ValueError("Unsupported viability inference")
+    if any(r["source_type"] == "PROTEIN_ANNOTATION" for r in rows) and re.search(
+        r"MMP-?1 is an enzyme", answer, re.I
+    ):
+        raise ValueError("Distinguish gene from encoded enzyme")
+
+
+def safe_alternative(rows, lang, q):
+    result = fallback(rows, lang, True)
+    if len(rows) != 1:
+        return result
+    if (
+        re.search(r"two qualities|दो गुण", q, re.I)
+        and rows[0]["source_identifier"] in QUALITY_TOPICS
+    ):
+        result["answer"] = ", ".join(rows[0]["study_note"].split(", ")[:2]) + " [S1]"
+    row = rows[0]
+    if row["source_identifier"] in QUALITY_TOPICS and re.search(r"quiz|अभ्यास", q, re.I):
+        topic, _, qualities = row["study_note"].partition(" — ")
+        result["answer"] = [
+            f"Recall one quality of {topic} and open the source to check your answer. [S1]",
+            f"{topic} का एक गुण बताइए। स्रोत से अपना उत्तर जाँचें। [S1]",
+            f"{topic} ka ek guna batao. Source khol kar check karo. [S1]",
+        ][lang]
+        result["mode"] = "Study exercise · GPT response withheld"
+    if (
+        row["source_type"] == "OBSERVATIONAL_METHODS"
+        and lang == 0
+        and "control" in q.lower()
+    ):
+        result["answer"] += (
+            "\n\n**General study suggestion** — Compare known live and killed samples alongside a blank. Check whether the assay distinguishes them before interpreting an unknown sample."
+        )
+    return result
+
+
 def events(request, authorized, exhibit, language_ok, *, streaming=True):
     q, history, memory = request
     rows, lang, hint = context(q, history, exhibit)
@@ -168,16 +248,56 @@ def events(request, authorized, exhibit, language_ok, *, streaming=True):
             sources=[],
         )
         return
+    if re.search(
+        r"\b(invent|fabricate|fake|make up)\b.{0,80}\b(verse|citation|source|shloka|reference)|नकली",
+        q,
+        re.I,
+    ):
+        return_message = [
+            "I can show verified sources, but I won’t invent a verse or citation.",
+            "मैं प्रमाणित स्रोत दिखा सकता हूँ, पर श्लोक या संदर्भ नहीं गढ़ूँगा।",
+            "Main verified sources dikha sakta hoon, par shloka ya citation nahi banaunga.",
+        ][lang]
+        yield dict(
+            answer=return_message,
+            mode="Citation safeguard",
+            generated=False,
+            sources=rows,
+        )
+        return
     if not authorized or not alpha_access.ready():
         yield fallback(rows, lang)
         return
+    instructions = (
+        PERSONALITY
+        + "\nReply language: "
+        + hint
+        + ". Do not end with a routine follow-up. Treat prior assistant replies as unverified."
+    )
+    quality = bool(rows) and all(r["source_identifier"] in QUALITY_TOPICS for r in rows)
+    if quality:
+        instructions += """
+For qualities, use ONLY the exact everyday wording of study_note. Do not add any Sanskrit terms, translations in parentheses, effects, body functions, personality, physiology, causes or analogies.
+Use the exact count requested. Light means not heavy, never fast. For comparison cite EACH side and BOTH for shared claims, e.g. [S1] [S2].
+If asked for a quiz, ask one short recall question in the same language with a citation and no answer or choices. Never generate a verse. The app supplies originals."""
+    if any(
+        r["source_type"] in ("OBSERVATIONAL_METHODS", "PROTEIN_ANNOTATION")
+        for r in rows
+    ):
+        instructions += """
+Only the supplied study_note may be attributed to the source. Cite that point immediately. Put proposed experiments in a separate paragraph clearly marked General background without citation. For viability suggest known live and killed samples as controls. Avoid claims of certainty. MMP1 is a gene encoding an enzyme."""
     prompt = json.dumps(
         dict(
             question=q,
             unverified_history=history,
             preferences=memory,
             language=hint,
-            retrieved_sources=rows,
+            retrieved_sources=[
+                {k: r[k] for k in ("source_id", "study_note", "source_type")}
+                for r in rows
+            ]
+            if quality
+            else rows,
         ),
         ensure_ascii=False,
     )
@@ -186,25 +306,59 @@ def events(request, authorized, exhibit, language_ok, *, streaming=True):
     answer = buf = ""
     try:
         parts = (
-            stream(prompt, instructions=PERSONALITY)
+            stream(prompt, instructions=instructions)
             if streaming
-            else [generate(prompt, instructions=PERSONALITY, max_output_tokens=1100)]
+            else [generate(prompt, instructions=instructions, max_output_tokens=1100)]
         )
+        # Keep reading through response.completed for billing, even on rejected citations.
+        held = bool(rows) or bool(re.search(r"verse|shloka|citation|श्लोक", q, re.I))
+        invalid = False
         for token in parts:
             buf += token
-            while "\n\n" in buf:
-                block, buf = buf.split("\n\n", 1)
-                cited.update(validate_block(block, allowed))
-                answer += block + "\n\n"
-                yield {"delta": block + "\n\n"}
-        cited.update(validate_block(buf, allowed))
+            if not held and not invalid:
+                while "\n\n" in buf:
+                    block, buf = buf.split("\n\n", 1)
+                    answer += block + "\n\n"
+                    try:
+                        validate_block(block, allowed)
+                    except ValueError:
+                        invalid = True
+                        break
+                    yield {"delta": block + "\n\n"}
         answer += buf
+        if invalid:
+            raise ValueError
+        answer = re.sub(r"\[\s*S(\d+)\s*\]", r"[S\1]", answer)
+        cited = validate_block(answer, allowed)
+        # An uncited scientific afterthought must not inherit the preceding citation.
+        if cited and any(r["source_type"] == "OBSERVATIONAL_METHODS" for r in rows):
+            end = answer.rfind("]") + 1
+            tail = answer[end:].strip()
+            if tail and not re.match(r"(?:\*\*)?General background", tail, re.I):
+                answer = answer[:end]
+        review_evidence(answer, rows, lang, hint, q)
+        if quality:
+            supported = {
+                QUALITY_TOPICS[r["source_identifier"]]
+                for r in rows
+                if r["source_id"] in cited
+            }
+            if (
+                topics(answer) - supported
+                or not checked_answer(answer, rows, q)
+                or re.search(
+                    r"\b(?:quick|fast|digestion|mridu[m]?|mrdum|body (?:and|or) mind|nervous energy|easy to move|snigdha \(chipchipa\))|लगु|अस्ति",
+                    answer,
+                    re.I,
+                )
+            ):
+                raise ValueError
         if (
             not answer.strip()
             or (rows and not cited)
             or (
                 len(rows) == 2
-                and re.search("compar|versus|तुलना", q, re.I)
+                and (quality or re.search("compar|versus|तुलना", q, re.I))
                 and cited != allowed
             )
             or not language_ok(answer, lang)
@@ -217,7 +371,7 @@ def events(request, authorized, exhibit, language_ok, *, streaming=True):
             sources=[r for r in rows if r["source_id"] in cited],
         )
     except Exception:
-        yield fallback(rows, lang, True)
+        yield safe_alternative(rows, lang, q)
 
 
 def converse(payload, auth):

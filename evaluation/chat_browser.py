@@ -22,9 +22,15 @@ release = threading.Event()
 def provider(prompt, *, instructions):
     data = json.loads(prompt)
     seen.append(data)
-    yield "**First paragraph** [S1]\n\n"
+    if data["retrieved_sources"]:
+        yield "Dry [S1]"
+        return
+    if "blind study" in data["question"]:
+        yield "Invalid [S99]"
+        return
+    yield "**First paragraph**\n\n"
     release.wait(6)
-    yield "- <img src=x onerror=alert(1)> [S1]"
+    yield "- <img src=x onerror=alert(1)>"
 
 
 def run(browser, url, width, code):
@@ -83,17 +89,19 @@ def run(browser, url, width, code):
     page.click("#login button")
     expect(page.locator("#session")).to_have_text("GPT enabled")
     assert not page.evaluate("document.cookie")
+    send("Explain it simply")
+    expect(page.locator("article").last).to_contain_text("Dry")
+    assert seen[-1]["unverified_history"][0]["content"] == "Vata"
+    assert seen[-1]["preferences"] == "First year BAMS"
+    assert seen[-1]["retrieved_sources"][0]["study_note"].startswith("Vata")
     release.clear()
-    page.fill("#question", "Explain it simply")
+    page.fill("#question", "How do researchers avoid bias?")
     page.click("#send")
     expect(page.locator("article").last.locator("strong")).to_be_visible()
     expect(page.locator("#send")).to_have_attribute("aria-label", "Stop response")
     release.set()
     expect(page.locator("article").last.locator("li")).to_be_visible()
     assert not page.locator("img").count()
-    assert seen[-1]["unverified_history"][0]["content"] == "Vata"
-    assert seen[-1]["preferences"] == "First year BAMS"
-    assert seen[-1]["retrieved_sources"][0]["source_identifier"] == "Ah.1.1.011a"
     new()
     page.click("#memory")
     page.uncheck("#consent")
