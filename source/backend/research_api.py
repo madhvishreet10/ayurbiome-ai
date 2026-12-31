@@ -296,11 +296,11 @@ class Handler(BaseHTTPRequestHandler):
         if dispatch_library_request(self, "GET", parsed.path): return
         if parsed.path == "/api/classical/search":
             try:
-                from classical_retrieval import retrieve
+                from unified_classical import retrieve
                 question=q.get("q",[""])[0].strip()
                 if not question or len(question)>500:
                     return self.send_json({"error":"Query must be 1–500 characters."},400)
-                return self.send_json({"records":retrieve(question),"method":"initial lexical retrieval"})
+                return self.send_json({"records":retrieve(question),"method":"rights-gated classical retrieval"})
             except Exception as exc:
                 print("Classical search failed:",type(exc).__name__,flush=True)
                 return self.send_json({"error":"Classical retrieval failed: "+type(exc).__name__},503)
@@ -348,7 +348,7 @@ class Handler(BaseHTTPRequestHandler):
                 found = search_records(db, retrieval_question, 8)
                 context = {"search":found, "gaps":gap_report(db)}
                 try:
-                    from classical_retrieval import retrieve
+                    from unified_classical import retrieve
                     context["classical_sources"] = retrieve(retrieval_question)
                 except Exception as exc:
                     print("Classical retrieval failed:", type(exc).__name__, flush=True)
