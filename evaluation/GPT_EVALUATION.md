@@ -32,3 +32,20 @@ cache discounts. This is a usage estimate, not an invoice.
 
 Run offline with `python -m unittest discover -s evaluation`. These deterministic
 tests use fixtures and a mocked provider. They do not make paid requests.
+
+## Six-turn follow-up
+
+The same model answered six additional prompts with 4,125 input and 282
+output tokens. Each attempt reserved $0.003 with a 4,800-byte input cap
+and 250 output tokens. Combined reservations reached $0.498 and estimated
+combined token cost reached $0.017944.
+
+The model greeted the learner, explained Vata simply and resolved “compare
+it with Pitta” with both locators and the shared quality of lightness. It
+answered in Hindi and Roman Hinglish. The Hindi Kapha response mislabeled
+mṛtsna as mṛdu despite quoting the correct verse. The final English quiz
+reintroduced Pitta while citing only Vata. The follow-up changes narrow
+quiz history, reject unsupported quiz subjects for these three verses,
+and reject the observed mistranslation. These last changes were verified
+with offline regressions only. The checks do not establish translation
+accuracy across the corpus.

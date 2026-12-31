@@ -71,3 +71,20 @@ class ConversationTests(unittest.TestCase):
         result, = handler.send_json.call_args.args
         self.assertTrue(result["answer"].endswith(ref["passage"]))
         self.assertNotIn("S99", result["answer"])
+
+    def test_implicit_comparison_and_original(self):
+        history = [dict(role="user", content="Explain Vata qualities")]
+        for question in ("Compare it with Pitta", "इसकी तुलना पित्त से करें", "Original verse please"):
+            self.assertIn("Vata", retrieval_query(question, history))
+        self.assertEqual(retrieval_query("Explain Pitta", history), "Explain Pitta")
+
+    def test_quiz_stays_on_cited_subject(self):
+        catalog = [dict(source_id="S1", source_identifier="Ah.1.1.011a")]
+        question = "Quiz me on those in English"
+        self.assertIsNone(checked_answer("What do Vata and Pitta share? [S1]", catalog, question))
+        self.assertIsNone(checked_answer("Name one Vata quality?", catalog, question))
+        self.assertTrue(checked_answer("Which Vata quality means light? [S1]", catalog, question))
+
+    def test_kapha_gloss(self):
+        catalog = [dict(source_id="S1", source_identifier="Ah.1.1.012a")]
+        self.assertIsNone(checked_answer("मृदु (चिपचिपा) [S1]", catalog, "कफ के गुण?"))
