@@ -40,7 +40,7 @@ def main():
     if args.imppat.resolve()==args.output.resolve() or not 1<=args.limit<=200:
         parser.error("Use a separate output and limit 1–200")
     with sqlite3.connect(args.imppat.resolve().as_uri()+"?mode=ro",uri=True) as source:
-        candidates = [r[0] for r in source.execute("SELECT DISTINCT uniprot_id FROM target_identifier_crosswalk WHERE uniprot_id IS NOT NULL UNION SELECT DISTINCT uniprot_id_raw FROM bioactivity_record WHERE uniprot_id_raw IS NOT NULL ORDER BY 1") if ACCESSION.fullmatch(r[0])]
+        candidates = [r[0] for r in source.execute("SELECT DISTINCT uniprot_id FROM target_identifier_crosswalk WHERE uniprot_id IS NOT NULL UNION SELECT DISTINCT uniprot_id_raw FROM bioactivity_record WHERE uniprot_id_raw IS NOT NULL ORDER BY 1") if isinstance(r[0], str) and ACCESSION.fullmatch(r[0])]
     with sqlite3.connect(args.output) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS protein_annotation(
             accession TEXT PRIMARY KEY, taxon_id INTEGER NOT NULL, organism TEXT NOT NULL,
