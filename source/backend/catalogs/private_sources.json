@@ -1,0 +1,174 @@
+{
+  "elife": "89687cf9fe0a32e540102b8824698307dfa37bf3",
+  "lessons": {
+    "R-ecology-lesson": "datacarpentry/R-ecology-lesson/tree/715c4d3f6e38e57bb7f9d0bb4f87721c9ebbe331",
+    "git-novice": "swcarpentry/git-novice/tree/1a88b6a92f2bfc3384d0a8f40ba3dac8eff65f1d",
+    "openrefine-ecology-lesson": "datacarpentry/openrefine-ecology-lesson/tree/c66e750e3d9015e620ed5083417e58addb457cbc",
+    "openrefine-socialsci": "datacarpentry/openrefine-socialsci/tree/e286d321198cfa0e3816b0364e3fbde9c7c770b7",
+    "python-ecology-lesson": "datacarpentry/python-ecology-lesson/tree/535175e8d5e9dc94a2b75bc3f95fcd0e1aeae313",
+    "python-novice-inflammation": "swcarpentry/python-novice-inflammation/tree/c3708dae3c6db02d0a6b59c8edd8548737413aa2",
+    "r-novice-gapminder": "swcarpentry/r-novice-gapminder/tree/83d7f60d5205228a20edeaada0d9c6c128265a70",
+    "r-socialsci": "datacarpentry/r-socialsci/tree/6631734216e6d6d80daf55dcf37de57a7a3c40f5",
+    "spreadsheet-ecology-lesson": "datacarpentry/spreadsheet-ecology-lesson/tree/56957b89e3ef57756459761d69a44d4b46f9c571",
+    "sql-ecology-lesson": "datacarpentry/sql-ecology-lesson/tree/f04d588e3f2c2bb2169b1b1b3473cd6daaadb317"
+  },
+  "lexicons": "6fc1ae9665faeac7297a693c717f944a2e98217d",
+  "openstax": {
+    "anatomy-physiology": "3f855aef2941c1da9c01db904d45b129e26106f2",
+    "biology-bundle": "4460012626ee747bdb9db8c4418317798fbc67ce",
+    "introductory-statistics-bundle": "fc004a462a69bb1b64ac327c6dd1847899476e06",
+    "lifespan-development": "1c853e96cf5bac32670eebfe3ce5fc9d288bdefe",
+    "neuroscience": "9df3d91407c45f2c53f3ce7225aac5dce1793ee6",
+    "nursing-external-bundle": "7876f90a3dbdc0756e21a374d4a46526d0ac453b",
+    "psychology": "2fbf5482e97a4919d55c27dce99b5c47c84b2e66"
+  },
+  "sarit": [
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/arunadatta-sarvangasundara.xml",
+      "name": "arunadatta-sarvangasundara.xml",
+      "sha": "283e0c541a945f77a018703e6dd16b3038671798"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/astangahrdayasamhita.xml",
+      "name": "astangahrdayasamhita.xml",
+      "sha": "36dd94a303b0a8c2b6d8a2f191fc012b9aebc25e"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/astangasangraha.xml",
+      "name": "astangasangraha.xml",
+      "sha": "75a5467d45efd89b4131c5f693eeccaa9f8d5208"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/ayurvedasutram.xml",
+      "name": "ayurvedasutram.xml",
+      "sha": "aed8470aa7c7a956cb5e559e3d2150697c7239da"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/bhelasamhita.xml",
+      "name": "bhelasamhita.xml",
+      "sha": "8b4c99c39aabf9304023ec98937fcafb35e99169"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/cakradatta.xml",
+      "name": "cakradatta.xml",
+      "sha": "2d32b3bda84ad736d0e967d8693c353375b554f9"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/cakrapanidatta-ayurvedadipika.xml",
+      "name": "cakrapanidatta-ayurvedadipika.xml",
+      "sha": "fd1fa50b99f6baa8f7868e1f56663b2ff5c0b3ca"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/carakasamhita.xml",
+      "name": "carakasamhita.xml",
+      "sha": "ae59dda7bd93f1c5765937e5b347086c95255888"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/govindabhagavatpada-rasahrdayatantra.xml",
+      "name": "govindabhagavatpada-rasahrdayatantra.xml",
+      "sha": "b03dd6c2baf631a029e6495982945359da299a08"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/nityanatha-rasaratnakara-rasayanakhanda.xml",
+      "name": "nityanatha-rasaratnakara-rasayanakhanda.xml",
+      "sha": "6a4de695e260cdf629206cbc3153d2dcb8196ef6"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/patanjalayogasastra.xml",
+      "name": "patanjalayogasastra.xml",
+      "sha": "3c72090e132684759a2f9544e2cb8856a0afd103"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/rasarnava.xml",
+      "name": "rasarnava.xml",
+      "sha": "9ff57a973bab392d2d59268638a86e06d0110367"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/siddhayoga.xml",
+      "name": "siddhayoga.xml",
+      "sha": "43c3aba0afe37a2e276c7772d214a96f54a582bf"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/susrutasamhita.xml",
+      "name": "susrutasamhita.xml",
+      "sha": "017fe18a686b52ce38738e0b0ceacc1e05a8a1fc"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/ugraditya-kalyanakaraka.xml",
+      "name": "ugraditya-kalyanakaraka.xml",
+      "sha": "c8ab0bb3559bd00703210d39ce5690616ced97a8"
+    },
+    {
+      "html_url": "https://github.com/sarit/SARIT-corpus/blob/master/vagbhata-rasaratnasamuccaya-comms.xml",
+      "name": "vagbhata-rasaratnasamuccaya-comms.xml",
+      "sha": "d18fdad6cfdf54930f3a89fb4601e2bb448e04e5"
+    }
+  ],
+  "who": [
+    [
+      "WHO SMART dak-tb",
+      "https://github.com/WorldHealthOrganization/smart-dak-tb/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART dak-immz",
+      "https://github.com/WorldHealthOrganization/smart-dak-immz/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART dak-ccc",
+      "https://github.com/WorldHealthOrganization/smart-dak-ccc/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART dak-bds",
+      "https://github.com/WorldHealthOrganization/smart-dak-bds/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART dak-pnc",
+      "https://github.com/WorldHealthOrganization/smart-dak-pnc/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART dak-smbp",
+      "https://github.com/WorldHealthOrganization/smart-dak-smbp/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART dak-srv",
+      "https://github.com/WorldHealthOrganization/smart-dak-srv/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART dak-chud",
+      "https://github.com/WorldHealthOrganization/smart-dak-chud/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART anc",
+      "https://github.com/WorldHealthOrganization/smart-anc/blob/master/LICENSE.md",
+      "Check WHO guidance rights separately from repository code"
+    ],
+    [
+      "WHO SMART fp",
+      "https://github.com/WorldHealthOrganization/smart-fp/blob/master/LICENSE.md",
+      "Check WHO guidance rights separately from repository code"
+    ],
+    [
+      "WHO SMART immunizations",
+      "https://github.com/WorldHealthOrganization/smart-immunizations/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART tuberculosis",
+      "https://github.com/WorldHealthOrganization/smart-tuberculosis/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ],
+    [
+      "WHO SMART hiv",
+      "https://github.com/WorldHealthOrganization/smart-hiv/blob/main/LICENSE.md",
+      "CC BY-NC-SA 3.0 IGO"
+    ]
+  ]
+}
