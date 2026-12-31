@@ -1,0 +1,23 @@
+name: Library R2 integration checks
+on:
+  push:
+    branches: [library-r2-integration]
+  workflow_dispatch:
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r source/backend/requirements.txt
+      - run: python -m compileall -q source/backend
+      - run: python -m unittest discover -s evaluation -v
+      - name: R2 adapter tests
+        working-directory: source/backend
+        run: python -m unittest test_r2_storage -v
+      - name: Snapshot adapter wiring
+        working-directory: source/backend
+        run: |
+          python -c "from unittest.mock import patch; import r2_snapshot; sentinel=object(); p=patch('r2_storage.client',return_value=sentinel); m=p.start(); assert r2_snapshot.client() is sentinel; m.assert_called_once_with(); p.stop()"
