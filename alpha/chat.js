@@ -180,11 +180,12 @@ async function refresh(){
  $('session').textContent=enabled?'GPT enabled':signed?'Signed in · Study notes':status.invites?'Sign in':'Study notes'
  $('session').classList.toggle('on',enabled)
  $('state').textContent=enabled?'GPT is enabled. Questions, recent messages and your optional note are shared with OpenAI.':signed?'Your session is authenticated. GPT generation is disabled.':status.invites?'Enter your private Alpha invitation.':'This preview is in public study mode. GPT and invitation access are disabled.'
+ $('checkLedger').hidden=!signed
  $('login').hidden=signed||!status.invites;$('logout').hidden=!signed
  $('notice').textContent=enabled?'GPT may make mistakes · Avoid personal health details':'Study notes only · GPT off · Avoid personal health details'
 }
 $('session').onclick=()=>{$('account').showModal();refresh()}
-$('account').onclose=()=>{$('invite').value=''}
+$('account').onclose=()=>{$('ledgerResult').textContent='';$('invite').value=''}
 $('login').onsubmit=async e=>{
  e.preventDefault()
  const code=$('invite').value;$('invite').value=''
@@ -202,3 +203,17 @@ $('logout').onclick=async()=>{
  }catch{$('state').textContent='Could not sign out. Clear browser site data before leaving.'}
 }
 syncMemory();openChat(null);refresh()
+
+$('checkLedger').onclick=async()=>{
+ const out=$('ledgerResult')
+ $('checkLedger').disabled=true
+ out.textContent='Checking storage without sending a model request…'
+ try{
+  const response=await post('/api/ledger-check',{})
+  if(!response.ok)throw Error()
+  const data=await response.json()
+  out.textContent=data.verified?'Ledger write and readback verified. Budget ceiling remaining $'+(data.remaining_cents/100).toFixed(2)+' · at most '+data.maximum_attempts+' attempts.':'Ledger unavailable during '+data.stage+'. GPT remains off.'
+  await refresh()
+ }catch{out.textContent='Check failed. Sign in again or review Alpha service logs.'}
+ finally{$('checkLedger').disabled=false}
+}

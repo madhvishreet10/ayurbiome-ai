@@ -89,6 +89,10 @@ def run(browser, url, width, code):
     page.click("#login button")
     expect(page.locator("#session")).to_have_text("GPT enabled")
     assert not page.evaluate("document.cookie")
+    page.click("#session")
+    page.click("#checkLedger")
+    expect(page.locator("#ledgerResult")).to_contain_text("Ledger unavailable")
+    page.click("#account .close")
     send("Explain it simply")
     expect(page.locator("article").last).to_contain_text("Dry")
     assert seen[-1]["unverified_history"][0]["content"] == "Vata"

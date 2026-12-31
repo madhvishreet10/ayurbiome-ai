@@ -1,7 +1,7 @@
 """Invitation sessions for a single Alpha worker. Never return a service credential."""
 
 import hashlib, hmac, os, re, secrets, threading, time
-from usage_budget import alpha_ledger_dsn
+from usage_budget import alpha_ledger_dsn, available
 from http.cookies import SimpleCookie, CookieError
 
 LOCK = threading.Lock()
@@ -81,6 +81,7 @@ def ready():
                 )
             )
             and not os.getenv("AI_USAGE_DATABASE_URL")
+            and (not os.getenv("RENDER") or available())
             and min(
                 int(os.getenv(k, "0"))
                 for k in ("AI_TOTAL_CALL_LIMIT", "AI_DAILY_CALL_LIMIT")

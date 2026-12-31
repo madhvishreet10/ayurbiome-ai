@@ -6,6 +6,7 @@ from collections import deque
 from conversation import build_prompt, checked_answer
 from openai_provider import generate
 import alpha_access as access
+import usage_budget
 import conversational_alpha as chat
 
 PAGE = (Path(__file__).resolve().parents[2] / "alpha/index.html").read_text()
@@ -238,8 +239,9 @@ def application(env, start):
             "200 OK", (WEB / name).read_bytes() if route[0] == "GET" else b"", mime
         )
     if route == ("GET", "/api/session"):
-        signed = access.authenticated(env) or access.gateway(
-            env.get("HTTP_AUTHORIZATION", "")
+        signed = access.authenticated(env) or (
+            not os.getenv("RENDER")
+            and access.gateway(env.get("HTTP_AUTHORIZATION", ""))
         )
         return send(
             "200 OK",
@@ -261,6 +263,7 @@ def application(env, start):
         ("POST", "/api/alpha"),
         ("POST", "/api/converse"),
         ("POST", "/api/session"),
+        ("POST", "/api/ledger-check"),
     ):
         return send("404 Not Found")
     if (
@@ -282,6 +285,10 @@ def application(env, start):
         data = json.loads(env["wsgi.input"].read(size))
         if not isinstance(data, dict):
             raise ValueError
+        if route[1] == "/api/ledger-check":
+            if not access.authenticated(env):
+                return send("403 Forbidden")
+            return send("200 OK", json.dumps(usage_budget.check_alpha()).encode())
         if route[1] == "/api/session":
             cookie = access.login(env, data)
             if not cookie:
@@ -290,8 +297,9 @@ def application(env, start):
             return send("200 OK", b"{}")
         if route[1] == "/api/converse":
             request = chat.validate(data)
-            authorized = access.authenticated(env) or access.gateway(
-                env.get("HTTP_AUTHORIZATION", "")
+            authorized = access.authenticated(env) or (
+                not os.getenv("RENDER")
+                and access.gateway(env.get("HTTP_AUTHORIZATION", ""))
             )
             events = chat.events(request, authorized, exhibit, language_ok)
             if env.get("HTTP_ACCEPT") == "application/x-ndjson":
@@ -301,11 +309,21 @@ def application(env, start):
             result = list(events)[-1]
         else:
             result = study(
-                data, env.get("HTTP_AUTHORIZATION", "") if access.ready() else ""
+                data,
+                env.get("HTTP_AUTHORIZATION", "")
+                if not os.getenv("RENDER") and access.ready()
+                else "",
             )
     except (KeyError, TypeError, ValueError, RecursionError):
         return send("400 Bad Request")
     return send("200 OK", json.dumps(result).encode())
+
+
+if (
+    os.getenv("RENDER")
+    and os.getenv("RENDER_EXTERNAL_HOSTNAME") == "ayurbiome-study-alpha.onrender.com"
+):
+    print("Alpha ledger preflight", json.dumps(usage_budget.check_alpha()), flush=True)
 
 
 if __name__ == "__main__":

@@ -50,6 +50,54 @@ class Chat(unittest.TestCase):
         )
         return response[0][:3], response[1], result
 
+    def test_private_ledger_check(self):
+        with (
+            patch.object(
+                usage_budget,
+                "check_alpha",
+                return_value={"verified": True, "remaining_cents": 10},
+            ) as check,
+            patch("urllib.request.urlopen") as network,
+        ):
+            self.assertEqual(self.call("/api/ledger-check", {})[0], "403")
+            check.assert_not_called()
+            cookie = self.call("/api/session", dict(invite=self.code))[1]["Set-Cookie"]
+            self.assertEqual(
+                self.call("/api/ledger-check", {}, cookie, "cross-site")[0], "403"
+            )
+            status, headers, body = self.call("/api/ledger-check", {}, cookie)
+            self.assertEqual(status, "200")
+            self.assertEqual(headers["Cache-Control"], "no-store")
+            self.assertTrue(json.loads(body)["verified"])
+            check.assert_called_once()
+            network.assert_not_called()
+
+    def test_history_fits_with_evidence(self):
+        history = [
+            dict(role=role, content="क" * 1700)
+            for _ in range(4)
+            for role in ("user", "assistant")
+        ]
+        with patch.object(chat, "stream", return_value=iter(["Dry [S1]"])) as stream:
+            list(
+                chat.events(
+                    ("Explain Vata in detail", history, ""),
+                    True,
+                    api.exhibit,
+                    api.language_ok,
+                )
+            )
+            prompt = stream.call_args.args[0]
+            instructions = stream.call_args.kwargs["instructions"]
+            self.assertLessEqual(
+                len(prompt.encode()) + len(instructions.encode()), 12000
+            )
+            self.assertIn("reasoning in steps", instructions)
+            self.assertIn(
+                "Vata", json.loads(prompt)["retrieved_sources"][0]["study_note"]
+            )
+            self.assertEqual(len(history), 8)
+
     def test_limits_and_authentication(self):
         with patch.object(chat, "stream") as mock:
             self.assertEqual(
@@ -98,7 +146,9 @@ class Chat(unittest.TestCase):
         os.environ["ALPHA_USAGE_DATABASE_URL"] = (
             "postgresql://db.example/ayurbiome_alpha_usage"
         )
-        self.assertTrue(access.ready())
+        self.assertFalse(access.ready())
+        with patch.object(access, "available", return_value=True):
+            self.assertTrue(access.ready())
         os.environ["DATABASE_URL"] = os.environ["ALPHA_USAGE_DATABASE_URL"]
         self.assertFalse(access.ready())
 

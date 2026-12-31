@@ -24,6 +24,9 @@ class ConversationTests(unittest.TestCase):
             },
             clear=True,
         )
+        preflight = patch("alpha_access.available", return_value=True)
+        preflight.start()
+        self.addCleanup(preflight.stop)
         self.env.start()
         self.addCleanup(self.env.stop)
         self.auth = "Bearer " + "x" * 32

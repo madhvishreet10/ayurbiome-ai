@@ -13,7 +13,7 @@ class BudgetBlocked(RuntimeError):
 
 
 @contextmanager
-def ledger():
+def ledger(*, bootstrap=False):
     dsn = os.getenv("AI_USAGE_DATABASE_URL")
     path = os.getenv("AI_USAGE_SQLITE")
     if os.getenv("RENDER"):
@@ -25,20 +25,50 @@ def ledger():
     if dsn:
         import psycopg
 
-        db = psycopg.connect(dsn, connect_timeout=4)
+        db = psycopg.connect(dsn, connect_timeout=4, prepare_threshold=None)
     else:
         if not Path(path).is_absolute():
             raise BudgetBlocked("Use an absolute ledger path")
         db = sqlite3.connect(path, timeout=5)
     try:
         with db:
+            if os.getenv("RENDER"):
+                db.execute("SET LOCAL statement_timeout='4s'")
+                db.execute("SET LOCAL search_path=pg_catalog,public,pg_temp")
+                identity = db.execute("""SELECT current_database(),current_user,rolsuper,rolcreatedb,
+                    rolcreaterole,rolbypassrls FROM pg_roles WHERE rolname=current_user""").fetchone()
+                if identity != (
+                    "ayurbiome_alpha_usage",
+                    "ayurbiome_alpha_user",
+                    False,
+                    False,
+                    False,
+                    False,
+                ):
+                    raise BudgetBlocked("identity")
             if dsn:
                 db.execute("SELECT pg_advisory_xact_lock(825493007)")
             else:
                 db.execute("BEGIN IMMEDIATE")
-            db.execute("""CREATE TABLE IF NOT EXISTS ayurbiome_ai_usage(
+            hosted = bool(os.getenv("RENDER"))
+            if not hosted or (
+                bootstrap
+                and not db.execute(
+                    "SELECT to_regclass('public.ayurbiome_ai_usage')"
+                ).fetchone()[0]
+            ):
+                table = "public.ayurbiome_ai_usage" if hosted else "ayurbiome_ai_usage"
+                db.execute(f"""CREATE TABLE IF NOT EXISTS {table}(
                 request_id TEXT PRIMARY KEY, day_utc TEXT NOT NULL, provider TEXT NOT NULL,
                 prompt_bytes INTEGER NOT NULL, input_tokens INTEGER, output_tokens INTEGER)""")
+            if hosted:
+                secure = db.execute("""SELECT relpersistence='p' AND relkind='r' AND NOT relrowsecurity
+                    AND has_table_privilege(oid,'SELECT') AND has_table_privilege(oid,'INSERT')
+                    AND has_column_privilege(oid,'input_tokens','UPDATE')
+                    AND has_column_privilege(oid,'output_tokens','UPDATE')
+                    FROM pg_class WHERE oid='public.ayurbiome_ai_usage'::regclass""").fetchone()
+                if secure != (True,):
+                    raise BudgetBlocked("permissions")
             yield lambda sql, args=(): db.execute(
                 sql.replace("?", "%s") if dsn else sql, args
             )
@@ -55,14 +85,20 @@ def reserve(provider, size):
             lifetime = min(lifetime, 20, int(os.environ["OPENAI_TEST_CALL_LIMIT"]))
         if min(lifetime, daily) <= 0 or not 0 < size <= 60000:
             raise BudgetBlocked("Generation disabled or input too large")
+        if os.getenv("RENDER"):
+            if provider != "openai" or size > 12000 or not verified():
+                raise BudgetBlocked("Unverified or oversized request")
+            provider = CAMPAIGN
         request_id = uuid4().hex
         day = datetime.now(timezone.utc).date().isoformat()
         with ledger() as execute:
             total, today = execute(
                 """SELECT count(*),count(CASE WHEN day_utc=? THEN 1 END)
-                                      FROM ayurbiome_ai_usage""",
-                (day,),
+                                      FROM ayurbiome_ai_usage WHERE request_id<>?""",
+                (day, PROBE),
             ).fetchone()
+            if os.getenv("RENDER") and allowance(execute) < UNIT:
+                raise BudgetBlocked("Monetary limit reached")
             if total >= lifetime or today >= daily:
                 raise BudgetBlocked("Generation allowance exhausted")
             execute(
@@ -105,8 +141,110 @@ def alpha_ledger_dsn():
         url.scheme not in ("postgres", "postgresql")
         or not url.hostname
         or url.path != "/ayurbiome_alpha_usage"
-        or url.query
+        or url.query not in ("", "sslmode=require", "sslmode=verify-full")
         or url.fragment
     ):
         return None
-    return dsn + "?sslmode=require"
+    return dsn if url.query else dsn + "?sslmode=require"
+
+
+# Integer US cents. Previous calls remain reserved regardless of telemetry.
+PROBE = "alpha-permission-check-v1"
+CAMPAIGN = "openai-alpha-2c-v1"
+UNIT = 2
+PREVIOUS = 40
+LIMIT = 50
+_verified_dsn = None
+
+
+def verified():
+    return bool(_verified_dsn and _verified_dsn == alpha_ledger_dsn())
+
+
+def allowance(execute):
+    marker = execute(
+        "SELECT provider FROM ayurbiome_ai_usage WHERE request_id=?", (PROBE,)
+    ).fetchone()
+    if marker != ("nonbillable",):
+        raise BudgetBlocked("marker")
+    # Unknown older hosted calls could have had 60k input bytes, reserve 4c each.
+    used = execute(
+        """SELECT COALESCE(SUM(CASE WHEN provider=? THEN 2 ELSE 4 END),0)
+                  FROM ayurbiome_ai_usage WHERE request_id<>?""",
+        (CAMPAIGN, PROBE),
+    ).fetchone()[0]
+    return max(0, LIMIT - PREVIOUS - used)
+
+
+def check_alpha():
+    """Check the dedicated Render role only. Never invoke a provider or print errors."""
+    global _verified_dsn
+    _verified_dsn = None
+    stage = "configuration"
+    try:
+        dsn = alpha_ledger_dsn()
+        if (
+            not (os.getenv("RENDER") and dsn)
+            or os.getenv("AI_USAGE_SQLITE")
+            or os.getenv("AI_USAGE_DATABASE_URL")
+        ):
+            raise BudgetBlocked(stage)
+        stage = "connection"
+        nonce = uuid4().int % 100000000
+        with ledger(bootstrap=True) as sql:
+            stage = "write"
+            sql(
+                """INSERT INTO ayurbiome_ai_usage(request_id,day_utc,provider,prompt_bytes)
+                VALUES(?,?,?,0) ON CONFLICT(request_id) DO NOTHING""",
+                (PROBE, datetime.now(timezone.utc).date().isoformat(), "nonbillable"),
+            )
+            sql(
+                "UPDATE ayurbiome_ai_usage SET input_tokens=0,output_tokens=? WHERE request_id=? AND provider=?",
+                (nonce, PROBE, "nonbillable"),
+            )
+        stage = "readback"
+        with ledger() as sql:
+            if sql(
+                "SELECT output_tokens FROM ayurbiome_ai_usage WHERE request_id=?",
+                (PROBE,),
+            ).fetchone() != (nonce,):
+                raise BudgetBlocked(stage)
+            cents = allowance(sql)
+            sql(
+                "UPDATE ayurbiome_ai_usage SET output_tokens=0 WHERE request_id=?",
+                (PROBE,),
+            )
+        _verified_dsn = dsn
+        return dict(
+            verified=True, remaining_cents=cents, maximum_attempts=cents // UNIT
+        )
+    except Exception as exc:
+        if isinstance(exc, BudgetBlocked) and str(exc) in (
+            "identity",
+            "permissions",
+            "marker",
+        ):
+            stage = str(exc)
+        elif getattr(exc, "sqlstate", None) == "42501":
+            stage = "permissions"
+        return dict(verified=False, stage=stage)
+
+
+def available():
+    """Read-only readiness hint. reserve() repeats the checks inside the write lock."""
+    if not verified():
+        return False
+    try:
+        with ledger() as sql:
+            day = datetime.now(timezone.utc).date().isoformat()
+            total, today = sql(
+                "SELECT count(*),count(CASE WHEN day_utc=? THEN 1 END) FROM ayurbiome_ai_usage WHERE request_id<>?",
+                (day, PROBE),
+            ).fetchone()
+            return (
+                allowance(sql) >= UNIT
+                and total < int(os.getenv("AI_TOTAL_CALL_LIMIT", "0"))
+                and today < int(os.getenv("AI_DAILY_CALL_LIMIT", "0"))
+            )
+    except Exception:
+        return False

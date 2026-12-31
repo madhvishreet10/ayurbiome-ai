@@ -286,21 +286,36 @@ If asked for a quiz, ask one short recall question in the same language with a c
     ):
         instructions += """
 Only the supplied study_note may be attributed to the source. Cite that point immediately. Put proposed experiments in a separate paragraph clearly marked General background without citation. For viability suggest known live and killed samples as controls. Avoid claims of certainty. MMP1 is a gene encoding an enzyme."""
-    prompt = json.dumps(
-        dict(
-            question=q,
-            unverified_history=history,
-            preferences=memory,
-            language=hint,
-            retrieved_sources=[
-                {k: r[k] for k in ("source_id", "study_note", "source_type")}
-                for r in rows
-            ]
-            if quality
-            else rows,
-        ),
-        ensure_ascii=False,
+    if re.search(
+        r"\b(detail(?:ed)?|why|mechanism|evidence|limitations|walk me through|samjhao)\b|विस्तार|क्यों",
+        q,
+        re.I,
+    ):
+        instructions += """
+Explain the reasoning in steps, beginning with the main point. For research, distinguish observations, inference and what evidence would change the conclusion. For texts, contrast the cited terms and state what the passage leaves unanswered. Do not pad an answer beyond its evidence."""
+    elif not rows:
+        instructions += """
+In casual conversation, acknowledge the user's actual concern and offer one useful next step. For a follow-up, build on the previous answer without repeating the introduction."""
+    # Keep prior assistant turns paired with their questions. Never drop evidence to fit a limit.
+    payload = dict(
+        question=q,
+        unverified_history=list(history),
+        preferences=memory,
+        language=hint,
+        retrieved_sources=[
+            {k: r[k] for k in ("source_id", "study_note", "source_type")} for r in rows
+        ]
+        if quality
+        else rows,
     )
+    while True:
+        prompt = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        if len(prompt.encode()) + len(instructions.encode()) <= 12000:
+            break
+        if not payload["unverified_history"]:
+            yield safe_alternative(rows, lang, q)
+            return
+        del payload["unverified_history"][:2]
     allowed = {row["source_id"] for row in rows}
     cited = set()
     answer = buf = ""

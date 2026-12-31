@@ -18,6 +18,8 @@ def generate(prompt, *, instructions="", opener=None, max_output_tokens=2048):
         raise ValueError("Invalid output limit")
     key = os.environ.get("OPENAI_API_KEY")
     model = os.environ.get("OPENAI_MODEL", "gpt-4.1-mini")
+    if os.getenv("RENDER") and (model != "gpt-4.1-mini" or max_output_tokens > 1100):
+        raise ValueError("Outside Alpha budget")
     if not key or not model:
         raise RuntimeError("OpenAI provider not configured")
     if not _slots.acquire(blocking=False):
