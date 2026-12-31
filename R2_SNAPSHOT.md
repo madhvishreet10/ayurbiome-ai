@@ -41,9 +41,10 @@ Use a private bucket with public development URLs and public custom domains
 disabled. Limit credentials to the bucket. Use read-only access for recovery.
 Bind the existing server variable names through the environment's secret
 manager. The bucket must be `ayurbiome-knowledge`. The endpoint must be
-the account-specific HTTPS R2 S3 endpoint. The existing S3 helper reads
-`LIBRARY_S3_BUCKET`, `LIBRARY_S3_ENDPOINT_URL`, `LIBRARY_S3_ACCESS_KEY_ID`,
-`LIBRARY_S3_SECRET_ACCESS_KEY` and optional `LIBRARY_S3_REGION` (auto).
+the account-specific HTTPS R2 S3 endpoint. The dedicated R2 adapter reads
+`R2_BUCKET`, `R2_ENDPOINT_URL`, `R2_ACCESS_KEY_ID`,
+`R2_SECRET_ACCESS_KEY` and `R2_REGION` (auto).
+Keep all existing LIBRARY_S3_* bindings unchanged.
 Do not pass credentials on the command line or enable SDK debug logging.
 
 ```sh
