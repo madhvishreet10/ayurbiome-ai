@@ -222,6 +222,8 @@ def events(request, authorized, exhibit, language_ok, *, streaming=True):
 
 def converse(payload, auth):
     """Compatibility entry point for existing authenticated server callers."""
+    if not isinstance(payload, dict) or not isinstance(auth, str):
+        raise ValueError("Invalid request")
     from alpha_server import exhibit, language_ok
 
     if not alpha_access.gateway(auth) or not alpha_access.ready():
