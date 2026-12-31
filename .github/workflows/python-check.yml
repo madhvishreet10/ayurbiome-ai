@@ -73,7 +73,7 @@ jobs:
 
       - name: Test research full-text acquisition
         working-directory: source/backend
-        run: python -m unittest -v test_acquire_europe_pmc_fulltext
+        run: python -m unittest -v test_acquire_europe_pmc_fulltext test_open_library
 
       - name: Test conversational controls
         working-directory: source/backend

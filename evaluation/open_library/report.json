@@ -1,0 +1,697 @@
+{
+  "totals": [
+    [
+      "JATS",
+      96,
+      3906
+    ],
+    [
+      "OPENSTAX",
+      6,
+      18784
+    ],
+    [
+      "SARIT",
+      14,
+      141340
+    ]
+  ],
+  "indexed": 164030,
+  "events": [
+    {
+      "id": "sarit:arunadatta-sarvangasundara.xml",
+      "status": "imported",
+      "added": 24907
+    },
+    {
+      "id": "sarit:astangahrdayasamhita.xml",
+      "status": "imported",
+      "added": 15439
+    },
+    {
+      "id": "sarit:astangasangraha.xml",
+      "status": "imported",
+      "added": 22669
+    },
+    {
+      "id": "sarit:ayurvedasutram.xml",
+      "status": "imported",
+      "added": 460
+    },
+    {
+      "id": "sarit:bhelasamhita.xml",
+      "status": "imported",
+      "added": 2820
+    },
+    {
+      "id": "sarit:cakradatta.xml",
+      "status": "imported",
+      "added": 11278
+    },
+    {
+      "id": "sarit:cakrapanidatta-ayurvedadipika.xml",
+      "status": "imported",
+      "added": 3453
+    },
+    {
+      "id": "sarit:carakasamhita.xml",
+      "status": "imported",
+      "added": 19550
+    },
+    {
+      "id": "sarit:govindabhagavatpada-rasahrdayatantra.xml",
+      "status": "imported",
+      "added": 3370
+    },
+    {
+      "id": "sarit:nityanatha-rasaratnakara-rasayanakhanda.xml",
+      "status": "imported",
+      "added": 2037
+    },
+    {
+      "id": "sarit:rasarnava.xml",
+      "status": "imported",
+      "added": 4714
+    },
+    {
+      "id": "sarit:siddhayoga.xml",
+      "status": "imported",
+      "added": 7734
+    },
+    {
+      "id": "sarit:susrutasamhita.xml",
+      "status": "imported",
+      "added": 13019
+    },
+    {
+      "id": "sarit:vagbhata-rasaratnasamuccaya-comms.xml",
+      "status": "imported",
+      "added": 9890
+    },
+    {
+      "id": "openstax:anatomy-physiology",
+      "status": "imported",
+      "added": 3978
+    },
+    {
+      "id": "openstax:microbiology",
+      "status": "imported",
+      "added": 3258
+    },
+    {
+      "id": "openstax:psychology-2e",
+      "status": "imported",
+      "added": 2079
+    },
+    {
+      "id": "openstax:pharmacology",
+      "status": "imported",
+      "added": 4275
+    },
+    {
+      "id": "openstax:population-health",
+      "status": "imported",
+      "added": 3818
+    },
+    {
+      "id": "openstax:nutrition",
+      "status": "imported",
+      "added": 1376
+    },
+    {
+      "id": "PMC11863021",
+      "status": "excluded",
+      "reason": "Ineligible discovery record"
+    },
+    {
+      "id": "PMC11859972",
+      "status": "excluded",
+      "reason": "Ineligible discovery record"
+    },
+    {
+      "id": "PMC11699455",
+      "status": "imported",
+      "added": 32
+    },
+    {
+      "id": "PMC11150709",
+      "status": "imported",
+      "added": 39
+    },
+    {
+      "id": "PMC11484894",
+      "status": "imported",
+      "added": 22
+    },
+    {
+      "id": "PMC11617052",
+      "status": "imported",
+      "added": 38
+    },
+    {
+      "id": "PMC11388008",
+      "status": "imported",
+      "added": 45
+    },
+    {
+      "id": "PMC11693427",
+      "status": "excluded",
+      "reason": "Excluded publication type"
+    },
+    {
+      "id": "PMC11180492",
+      "status": "imported",
+      "added": 25
+    },
+    {
+      "id": "PMC11321381",
+      "status": "imported",
+      "added": 27
+    },
+    {
+      "id": "PMC11297191",
+      "status": "imported",
+      "added": 64
+    },
+    {
+      "id": "PMC11365434",
+      "status": "imported",
+      "added": 19
+    },
+    {
+      "id": "PMC11444340",
+      "status": "imported",
+      "added": 59
+    },
+    {
+      "id": "PPR724283",
+      "status": "excluded",
+      "reason": "Ineligible discovery record"
+    },
+    {
+      "id": "PMC11008066",
+      "status": "imported",
+      "added": 22
+    },
+    {
+      "id": "PMC11589502",
+      "status": "imported",
+      "added": 30
+    },
+    {
+      "id": "PMC11697542",
+      "status": "imported",
+      "added": 75
+    },
+    {
+      "id": "PMC10501264",
+      "status": "excluded",
+      "reason": "Excluded publication type"
+    },
+    {
+      "id": "PMC10623873",
+      "status": "imported",
+      "added": 44
+    },
+    {
+      "id": "PMC10372387",
+      "status": "imported",
+      "added": 21
+    },
+    {
+      "id": "PMC11264181",
+      "status": "imported",
+      "added": 38
+    },
+    {
+      "id": "PMC9906598",
+      "status": "imported",
+      "added": 35
+    },
+    {
+      "id": "PMC11555303",
+      "status": "imported",
+      "added": 37
+    },
+    {
+      "id": "PMC11459101",
+      "status": "imported",
+      "added": 34
+    },
+    {
+      "id": "PMC11239359",
+      "status": "imported",
+      "added": 23
+    },
+    {
+      "id": "PMC11127204",
+      "status": "imported",
+      "added": 41
+    },
+    {
+      "id": "PMC11073818",
+      "status": "imported",
+      "added": 50
+    },
+    {
+      "id": "PMC9978626",
+      "status": "imported",
+      "added": 34
+    },
+    {
+      "id": "PMC9181350",
+      "status": "imported",
+      "added": 49
+    },
+    {
+      "id": "PMC11739816",
+      "status": "imported",
+      "added": 73
+    },
+    {
+      "id": "PMC11079574",
+      "status": "imported",
+      "added": 70
+    },
+    {
+      "id": "PMC10828795",
+      "status": "imported",
+      "added": 32
+    },
+    {
+      "id": "PPR552907",
+      "status": "excluded",
+      "reason": "Ineligible discovery record"
+    },
+    {
+      "id": "PMC11845959",
+      "status": "excluded",
+      "reason": "Excluded publication type"
+    },
+    {
+      "id": "PMC11521583",
+      "status": "imported",
+      "added": 24
+    },
+    {
+      "id": "PMC9867890",
+      "status": "imported",
+      "added": 62
+    },
+    {
+      "id": "PMC8441427",
+      "status": "excluded",
+      "reason": "Excluded publication type"
+    },
+    {
+      "id": "PMC10382659",
+      "status": "imported",
+      "added": 23
+    },
+    {
+      "id": "PMC10618842",
+      "status": "imported",
+      "added": 38
+    },
+    {
+      "id": "PMC10424143",
+      "status": "imported",
+      "added": 35
+    },
+    {
+      "id": "PMC11667154",
+      "status": "imported",
+      "added": 40
+    },
+    {
+      "id": "PMC11646780",
+      "status": "imported",
+      "added": 27
+    },
+    {
+      "id": "PMC9567230",
+      "status": "excluded",
+      "reason": "Ineligible discovery record"
+    },
+    {
+      "id": "PMC8904599",
+      "status": "excluded",
+      "reason": "Excluded publication type"
+    },
+    {
+      "id": "PMC9990956",
+      "status": "imported",
+      "added": 16
+    },
+    {
+      "id": "PMC10213908",
+      "status": "imported",
+      "added": 23
+    },
+    {
+      "id": "PMC11245246",
+      "status": "excluded",
+      "reason": "Ineligible discovery record"
+    },
+    {
+      "id": "PMC10238229",
+      "status": "imported",
+      "added": 39
+    },
+    {
+      "id": "PMC11678315",
+      "status": "imported",
+      "added": 34
+    },
+    {
+      "id": "PMC8471560",
+      "status": "excluded",
+      "reason": "Excluded publication type"
+    },
+    {
+      "id": "PMC11134901",
+      "status": "imported",
+      "added": 54
+    },
+    {
+      "id": "PMC11021781",
+      "status": "imported",
+      "added": 46
+    },
+    {
+      "id": "PMC9707002",
+      "status": "imported",
+      "added": 26
+    },
+    {
+      "id": "PMC11663887",
+      "status": "imported",
+      "added": 66
+    },
+    {
+      "id": "PMC7763202",
+      "status": "imported",
+      "added": 23
+    },
+    {
+      "id": "PMC9011054",
+      "status": "imported",
+      "added": 25
+    },
+    {
+      "id": "PMC11120017",
+      "status": "imported",
+      "added": 75
+    },
+    {
+      "id": "PMC10981444",
+      "status": "imported",
+      "added": 48
+    },
+    {
+      "id": "PMC7559905",
+      "status": "imported",
+      "added": 42
+    },
+    {
+      "id": "PMC10540354",
+      "status": "imported",
+      "added": 43
+    },
+    {
+      "id": "PMC10699108",
+      "status": "imported",
+      "added": 33
+    },
+    {
+      "id": "PMC10844731",
+      "status": "imported",
+      "added": 29
+    },
+    {
+      "id": "PMC9685814",
+      "status": "imported",
+      "added": 100
+    },
+    {
+      "id": "PMC10979094",
+      "status": "imported",
+      "added": 43
+    },
+    {
+      "id": "PMC10998053",
+      "status": "imported",
+      "added": 41
+    },
+    {
+      "id": "PMC9755338",
+      "status": "imported",
+      "added": 45
+    },
+    {
+      "id": "PMC10123582",
+      "status": "imported",
+      "added": 81
+    },
+    {
+      "id": "PMC11787186",
+      "status": "imported",
+      "added": 68
+    },
+    {
+      "id": "PMC11112623",
+      "status": "imported",
+      "added": 41
+    },
+    {
+      "id": "PMC11464932",
+      "status": "imported",
+      "added": 40
+    },
+    {
+      "id": "PMC10794754",
+      "status": "imported",
+      "added": 26
+    },
+    {
+      "id": "PMC8249719",
+      "status": "excluded",
+      "reason": "Missing or restrictive reuse statement"
+    },
+    {
+      "id": "PMC11739537",
+      "status": "imported",
+      "added": 46
+    },
+    {
+      "id": "PMC11648424",
+      "status": "imported",
+      "added": 42
+    },
+    {
+      "id": "PMC10066847",
+      "status": "imported",
+      "added": 17
+    },
+    {
+      "id": "PMC11344617",
+      "status": "imported",
+      "added": 19
+    },
+    {
+      "id": "PMC11484659",
+      "status": "imported",
+      "added": 78
+    },
+    {
+      "id": "PMC10707911",
+      "status": "imported",
+      "added": 40
+    },
+    {
+      "id": "PMC7760374",
+      "status": "imported",
+      "added": 25
+    },
+    {
+      "id": "PMC11115993",
+      "status": "imported",
+      "added": 33
+    },
+    {
+      "id": "PPR217642",
+      "status": "excluded",
+      "reason": "Ineligible discovery record"
+    },
+    {
+      "id": "PMC7909780",
+      "status": "imported",
+      "added": 34
+    },
+    {
+      "id": "PMC11487230",
+      "status": "excluded",
+      "reason": "Excluded publication type"
+    },
+    {
+      "id": "PMC10755321",
+      "status": "imported",
+      "added": 100
+    },
+    {
+      "id": "PMC8484108",
+      "status": "excluded",
+      "reason": "Missing or restrictive reuse statement"
+    },
+    {
+      "id": "PMC7799399",
+      "status": "imported",
+      "added": 12
+    },
+    {
+      "id": "PMC10993513",
+      "status": "imported",
+      "added": 21
+    },
+    {
+      "id": "PMC8260316",
+      "status": "imported",
+      "added": 26
+    },
+    {
+      "id": "PMC10711346",
+      "status": "imported",
+      "added": 32
+    },
+    {
+      "id": "PMC10945471",
+      "status": "imported",
+      "added": 15
+    },
+    {
+      "id": "PMC7903378",
+      "status": "imported",
+      "added": 47
+    },
+    {
+      "id": "PMC11165258",
+      "status": "imported",
+      "added": 36
+    },
+    {
+      "id": "PMC9919985",
+      "status": "imported",
+      "added": 18
+    },
+    {
+      "id": "PPR436399",
+      "status": "excluded",
+      "reason": "Ineligible discovery record"
+    },
+    {
+      "id": "PMC9674205",
+      "status": "imported",
+      "added": 23
+    },
+    {
+      "id": "PMC10100241",
+      "status": "imported",
+      "added": 85
+    },
+    {
+      "id": "PMC10545610",
+      "status": "imported",
+      "added": 26
+    },
+    {
+      "id": "PMC10670084",
+      "status": "imported",
+      "added": 50
+    },
+    {
+      "id": "PMC10625492",
+      "status": "imported",
+      "added": 26
+    },
+    {
+      "id": "PMC8211421",
+      "status": "imported",
+      "added": 38
+    },
+    {
+      "id": "PMC13426974",
+      "status": "imported",
+      "added": 50
+    },
+    {
+      "id": "PMC13446660",
+      "status": "imported",
+      "added": 37
+    },
+    {
+      "id": "PMC13657308",
+      "status": "imported",
+      "added": 61
+    },
+    {
+      "id": "PMC13475941",
+      "status": "imported",
+      "added": 45
+    },
+    {
+      "id": "PMC12463224",
+      "status": "imported",
+      "added": 30
+    },
+    {
+      "id": "PMC13262803",
+      "status": "excluded",
+      "reason": "Ineligible discovery record"
+    },
+    {
+      "id": "PMC13160312",
+      "status": "imported",
+      "added": 62
+    },
+    {
+      "id": "PMC12193798",
+      "status": "imported",
+      "added": 52
+    },
+    {
+      "id": "PMC8629183",
+      "status": "imported",
+      "added": 25
+    },
+    {
+      "id": "PMC10231837",
+      "status": "imported",
+      "added": 54
+    },
+    {
+      "id": "PMC8195371",
+      "status": "imported",
+      "added": 49
+    },
+    {
+      "id": "PMC5433711",
+      "status": "imported",
+      "added": 49
+    },
+    {
+      "id": "PMC5628820",
+      "status": "imported",
+      "added": 43
+    },
+    {
+      "id": "PMC3900633",
+      "status": "imported",
+      "added": 26
+    },
+    {
+      "id": "PMC3351451",
+      "status": "excluded",
+      "reason": "Missing or conflicting licence"
+    }
+  ]
+}
