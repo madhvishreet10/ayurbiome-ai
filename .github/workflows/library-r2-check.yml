@@ -24,3 +24,20 @@ jobs:
         working-directory: source/backend
         run: |
           python -c "from unittest.mock import patch; import r2_snapshot; sentinel=object(); p=patch('r2_storage.client',return_value=sentinel); m=p.start(); assert r2_snapshot.client() is sentinel; m.assert_called_once_with(); p.stop()"
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Real frontend and backend browser integration
+        env:
+          ALPHA_GPT: disabled
+        run: |
+          python source/backend/alpha_server.py > /tmp/alpha.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3091/ -o /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3091/ -o /dev/null
+          python evaluation/alpha_browser.py
