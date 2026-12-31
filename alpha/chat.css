@@ -76,3 +76,17 @@ h1{margin:9px 0 12px}#welcome p{font-size:14px;margin:0 auto 20px;max-width:280p
 #suggest button{flex-direction:row;align-items:center;gap:12px;padding:13px 14px;border-radius:15px;font-size:14px}
 #suggest svg{width:21px}#suggest span{top:auto}#notice{font-size:11px}#composer{padding:9px}
 article{font-size:15px}#question{height:44px}}
+
+/* Neutral dark conversational theme */
+:root{color-scheme:dark;color:#ececec;background:#212121;--green:#ececec;--line:#444;--gold:#b4b4b4}
+aside{background:#171717;color:#ececec}.brand{font:600 23px system-ui;letter-spacing:-.6px}.brand svg{color:#ddd}
+#fresh{background:#303030;color:#eee}aside h2,#history p{color:#aaa}
+:focus-visible{outline-color:#aaa}#session:before,#session.on:before{background:#aaa}
+h1{font:600 clamp(30px,4vw,46px)/1.15 system-ui;letter-spacing:-.035em}em{font-style:normal;color:inherit}
+.seal{color:#aaa}#welcome p,#suggest b,#suggest span,#memory,#notice,article small{color:#aaa}
+#suggest button{background:#292929;border-color:#444}#suggest button:hover{border-color:#888}
+#composer{background:#303030;border-color:#444;box-shadow:none}#composer:focus-within{border-color:#777}
+#send,.solid{background:#eee;color:#171717}article.user{background:#303030;border-radius:20px}
+article h3,dialog h2{font:600 22px system-ui}code,pre{background:#171717}
+.refs,dialog{background:#292929}dialog p{color:#bbb}dialog::backdrop,#shade{background:#0009}
+dialog textarea,input[type=password]{background:#212121}#clear{color:#ddd}
