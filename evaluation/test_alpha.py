@@ -50,6 +50,61 @@ class Alpha(unittest.TestCase):
             with patch.object(app, "generate", return_value="Fake [S9]"):
                 self.assertIn("unavailable", app.study(payload, auth)["mode"])
 
+    def test_follow_up_requires_both_sources(self):
+        auth = "Bearer " + "b" * 40
+        question = dict(question="Compare it with Pitta", ids=[1, 0], language=0)
+        with (
+            patch.dict(
+                os.environ,
+                dict(
+                    ALPHA_GPT="enabled",
+                    ALPHA_GATEWAY_TOKEN="b" * 40,
+                    AI_USAGE_SQLITE="/unused",
+                ),
+                clear=True,
+            ),
+            patch.object(app, "generate") as provider,
+        ):
+            provider.return_value = "Both are light [S1]"
+            self.assertFalse(app.study(question, auth)["generated"])
+            provider.return_value = "Both are light [S1] [S2]"
+            self.assertTrue(app.study(question, auth)["generated"])
+            prompt = provider.call_args.args[0]
+            for loc in ("Ah.1.1.011a", "Ah.1.1.011c"):
+                self.assertIn(loc, prompt)
+
+    def test_language_fallback(self):
+        with (
+            patch.dict(
+                os.environ,
+                dict(
+                    ALPHA_GPT="enabled",
+                    ALPHA_GATEWAY_TOKEN="b" * 40,
+                    AI_USAGE_SQLITE="/unused",
+                ),
+                clear=True,
+            ),
+            patch.object(app, "generate") as provider,
+        ):
+            for lang, bad, good in [
+                (1, "वातः शुष्कः च चलः च अस्ति।", "वात रूखा और गतिशील है।"),
+                (2, "Vata dry aur chalak hota hai.", "Vata dry aur mobile hota hai."),
+            ]:
+                payload = dict(question="Vata", ids=[0], language=lang)
+                auth = "Bearer " + "b" * 40
+                for text, accepted in [
+                    (bad + " [S1]", False),
+                    (good, False),
+                    (good + " [S1]", True),
+                ]:
+                    provider.return_value = text
+                    self.assertEqual(app.study(payload, auth)["generated"], accepted)
+
+    def test_output_limit(self):
+        for n in [15, 2049, True]:
+            with self.assertRaises(ValueError):
+                app.generate("Vata", max_output_tokens=n)
+
     def test_routes(self):
         with patch.object(app, "WINDOW", app.deque()):
             codes = []

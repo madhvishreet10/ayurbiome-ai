@@ -1,5 +1,7 @@
 """Run with the local Alpha server, GPT disabled."""
 
+import os
+import re
 import shutil
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -43,6 +45,12 @@ with sync_playwright() as pw:
             expect(page.locator("q").last).to_contain_text("rūkṣo")
             ask("simpler", "mobile")
             ask("Compare it with Pitta", "light")
+            refs = page.locator("article").last.locator("summary")
+            expect(refs).to_have_count(2)
+            expect(refs.first).to_contain_text("[S1]")
+            expect(refs.last).to_contain_text("[S2]")
+            if online:
+                expect(page.locator("#mode")).to_contain_text("Local comparison")
             ask("कफ के गुण", "भारी")
             ask("Pitta ke guna kya hain", "garam")
             ask("Explain skin microbiome", "10.7554/eLife.87192")
@@ -53,6 +61,14 @@ with sync_playwright() as pw:
             ask("Quiz me", "dry")
             ask("Vata", "Correct!")
             if online:
+                if os.getenv("TEST_ALPHA_SNAPSHOT") == "1":
+                    ask("Agni", "Retrieved original passages")
+                    ref = page.locator("article").last.locator("details").first
+                    ref.locator("summary").click()
+                    expect(ref.locator("q")).not_to_be_empty()
+                    expect(ref.locator("a").first).to_have_attribute(
+                        "href", re.compile("^https://")
+                    )
                 page.route("**/api/alpha", lambda route: route.abort())
                 ask("Kapha", "heavy")
                 expect(page.locator("#mode")).to_contain_text("API unavailable")

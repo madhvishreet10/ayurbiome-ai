@@ -49,3 +49,20 @@ quiz history, reject unsupported quiz subjects for these three verses,
 and reject the observed mistranslation. These last changes were verified
 with offline regressions only. The checks do not establish translation
 accuracy across the corpus.
+
+## Stage 3 capped multilingual check
+
+Two direct GPT-4.1 mini Responses calls used the public SARIT Vata gloss
+and verse. Each had less than 1,000 prompt and instruction bytes, a 160
+output token cap and a $0.001 reservation. This completes the $0.50
+reservation allowance. The isolated SQLite ledger recorded 104/48 and
+128/42 input/output tokens. Estimated incremental usage at the rates
+above was $0.0002368. No further generation is authorized by that ledger.
+
+The first three-line answer included the requested source token on each
+line. English was usable. The requested Hindi was Sanskrit prose and
+Hinglish used the ambiguous word "chalak" for mobile. A second request
+with explicit language guidance failed the per-line citation check.
+The API now rejects those observed language errors and falls back to
+study notes. The fallback and positive examples are tested with mocks.
+These calls tested the provider directly, without going through Render.

@@ -12,7 +12,9 @@ class ProviderBusy(RuntimeError):
     pass
 
 
-def generate(prompt, *, instructions="", opener=None):
+def generate(prompt, *, instructions="", opener=None, max_output_tokens=2048):
+    if type(max_output_tokens) is not int or not 16 <= max_output_tokens <= 2048:
+        raise ValueError("Invalid output limit")
     key = os.environ.get("OPENAI_API_KEY")
     model = os.environ.get("OPENAI_MODEL", "gpt-4.1-mini")
     if not key or not model:
@@ -21,7 +23,7 @@ def generate(prompt, *, instructions="", opener=None):
         raise ProviderBusy("Provider busy")
     try:
         payload = json.dumps({"model": model, "instructions": instructions, "input": prompt,
-                              "max_output_tokens": 2048, "store": False}).encode()
+                              "max_output_tokens": max_output_tokens, "store": False}).encode()
         request = urllib.request.Request("https://api.openai.com/v1/responses", data=payload,
             headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"}, method="POST")
         request_id = reserve("openai", len(prompt.encode()) + len(instructions.encode()))
