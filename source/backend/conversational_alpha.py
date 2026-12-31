@@ -20,7 +20,7 @@ def converse(payload, auth):
     token = os.getenv("ALPHA_GATEWAY_TOKEN", "")
     if not (os.getenv("ALPHA_GPT") == "enabled" and len(token) >= 32 and token.isascii()
             and hmac.compare_digest(auth.encode(), ("Bearer "+token).encode())
-            and os.getenv("AI_USAGE_SQLITE") and not os.getenv("AI_USAGE_DATABASE_URL")):
+            and bool(os.getenv("AI_USAGE_SQLITE")) != bool(os.getenv("AI_USAGE_DATABASE_URL"))):
         return {"answer":"Conversational AI is not enabled for this session yet.", "mode":"GPT unavailable", "sources":[]}
     question = payload.get("question")
     history = payload.get("history", [])
