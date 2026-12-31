@@ -3,7 +3,11 @@ import os
 import re
 import sqlite3
 from pathlib import Path
-from classical_retrieval import concept_groups, retrieve as postgres_retrieve
+from classical_retrieval import concept_groups
+
+def postgres_retrieve(question, limit=12):
+    from classical_retrieval import retrieve
+    return retrieve(question, limit)
 
 def snapshot_retrieve(folder, question, limit=12):
     limit = max(1, min(int(limit), 24))
