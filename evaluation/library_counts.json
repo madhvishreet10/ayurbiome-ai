@@ -1,0 +1,38 @@
+{
+  "Ayurveda research": {
+    "passages": 9432,
+    "sources": 151
+  },
+  "Ayurveda scholarship": {
+    "passages": 151,
+    "sources": 2
+  },
+  "Botanical reviews": {
+    "passages": 8482,
+    "sources": 120
+  },
+  "Cologne lexica": {
+    "passages": 10781,
+    "sources": 5
+  },
+  "Metadata only": {
+    "passages": 0,
+    "sources": 662
+  },
+  "OpenStax": {
+    "passages": 48551,
+    "sources": 9
+  },
+  "SARIT": {
+    "passages": 151494,
+    "sources": 16
+  },
+  "eLife": {
+    "passages": 73084,
+    "sources": 1000
+  },
+  "methods": {
+    "passages": 11566,
+    "sources": 11
+  }
+}
