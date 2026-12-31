@@ -143,7 +143,7 @@ def application(env, start):
             PAGE.replace("const backend=false", "const backend=true").encode(),
             "text/html; charset=utf-8",
         )
-    if route != ("POST", "/api/alpha"):
+    if route not in (("POST", "/api/alpha"), ("POST", "/api/converse")):
         return send("404 Not Found")
     if (
         env.get("CONTENT_TYPE") != "application/json"
@@ -159,10 +159,14 @@ def application(env, start):
         WINDOW.append(now)
     try:
         size = int(env.get("CONTENT_LENGTH", ""))
-        if not 0 < size <= 4096:
+        if not 0 < size <= (32768 if route[1] == "/api/converse" else 4096):
             raise ValueError
         data = json.loads(env["wsgi.input"].read(size))
-        result = study(data, env.get("HTTP_AUTHORIZATION", ""))
+        if route[1] == "/api/converse":
+            from conversational_alpha import converse
+            result = converse(data, env.get("HTTP_AUTHORIZATION", ""))
+        else:
+            result = study(data, env.get("HTTP_AUTHORIZATION", ""))
     except (KeyError, TypeError, ValueError, RecursionError):
         return send("400 Bad Request")
     return send("200 OK", json.dumps(result).encode())
