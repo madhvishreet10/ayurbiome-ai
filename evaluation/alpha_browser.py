@@ -18,7 +18,7 @@ with sync_playwright() as pw:
             errors = []
             page.on("pageerror", lambda e: errors.append(str(e)))
             if online:
-                page.goto("http://127.0.0.1:3091")
+                page.goto("http://127.0.0.1:3091/study")
             else:
                 page.set_content(
                     (
@@ -61,6 +61,11 @@ with sync_playwright() as pw:
             ask("Quiz me", "dry")
             ask("Vata", "Correct!")
             if online:
+                if os.getenv("TEST_PRIVATE_SNAPSHOT") == "1":
+                    ask("Agni", "No verified passage")
+                    expect(
+                        page.locator("article").last.locator("details")
+                    ).to_have_count(0)
                 if os.getenv("TEST_ALPHA_SNAPSHOT") == "1":
                     ask("Agni", "Retrieved original passages")
                     ref = page.locator("article").last.locator("details").first

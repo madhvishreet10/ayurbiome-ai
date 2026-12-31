@@ -1,4 +1,5 @@
 """Atomic, shared provider-attempt budgets. No prompt, key or user data is stored."""
+
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import os
@@ -23,6 +24,7 @@ def ledger():
         raise BudgetBlocked("Configure one usage ledger")
     if dsn:
         import psycopg
+
         db = psycopg.connect(dsn, connect_timeout=4)
     else:
         if not Path(path).is_absolute():
@@ -37,7 +39,9 @@ def ledger():
             db.execute("""CREATE TABLE IF NOT EXISTS ayurbiome_ai_usage(
                 request_id TEXT PRIMARY KEY, day_utc TEXT NOT NULL, provider TEXT NOT NULL,
                 prompt_bytes INTEGER NOT NULL, input_tokens INTEGER, output_tokens INTEGER)""")
-            yield lambda sql, args=(): db.execute(sql.replace("?", "%s") if dsn else sql, args)
+            yield lambda sql, args=(): db.execute(
+                sql.replace("?", "%s") if dsn else sql, args
+            )
     finally:
         db.close()
 
@@ -54,12 +58,18 @@ def reserve(provider, size):
         request_id = uuid4().hex
         day = datetime.now(timezone.utc).date().isoformat()
         with ledger() as execute:
-            total, today = execute("""SELECT count(*),count(CASE WHEN day_utc=? THEN 1 END)
-                                      FROM ayurbiome_ai_usage""", (day,)).fetchone()
+            total, today = execute(
+                """SELECT count(*),count(CASE WHEN day_utc=? THEN 1 END)
+                                      FROM ayurbiome_ai_usage""",
+                (day,),
+            ).fetchone()
             if total >= lifetime or today >= daily:
                 raise BudgetBlocked("Generation allowance exhausted")
-            execute("""INSERT INTO ayurbiome_ai_usage(request_id,day_utc,provider,prompt_bytes)
-                       VALUES(?,?,?,?)""", (request_id, day, provider, size))
+            execute(
+                """INSERT INTO ayurbiome_ai_usage(request_id,day_utc,provider,prompt_bytes)
+                       VALUES(?,?,?,?)""",
+                (request_id, day, provider, size),
+            )
         return request_id
     except BudgetBlocked:
         raise
@@ -72,8 +82,10 @@ def record_tokens(request_id, inputs, outputs):
         return
     try:
         with ledger() as execute:
-            execute("UPDATE ayurbiome_ai_usage SET input_tokens=?, output_tokens=? WHERE request_id=?",
-                    (inputs, outputs, request_id))
+            execute(
+                "UPDATE ayurbiome_ai_usage SET input_tokens=?, output_tokens=? WHERE request_id=?",
+                (inputs, outputs, request_id),
+            )
     except Exception:
         # The reservation is already durable. Never retry a paid call to log telemetry.
         return
@@ -81,10 +93,20 @@ def record_tokens(request_id, inputs, outputs):
 
 def alpha_ledger_dsn():
     from urllib.parse import urlsplit
-    dsn=os.getenv("ALPHA_USAGE_DATABASE_URL","")
-    if not dsn or dsn in (os.getenv("DATABASE_URL"),os.getenv("AI_USAGE_DATABASE_URL")):
+
+    dsn = os.getenv("ALPHA_USAGE_DATABASE_URL", "")
+    if not dsn or dsn in (
+        os.getenv("DATABASE_URL"),
+        os.getenv("AI_USAGE_DATABASE_URL"),
+    ):
         return None
-    url=urlsplit(dsn)
-    if url.scheme not in ("postgres","postgresql") or not url.hostname or url.path!="/ayurbiome_alpha_usage" or url.query or url.fragment:
+    url = urlsplit(dsn)
+    if (
+        url.scheme not in ("postgres", "postgresql")
+        or not url.hostname
+        or url.path != "/ayurbiome_alpha_usage"
+        or url.query
+        or url.fragment
+    ):
         return None
-    return dsn+"?sslmode=require"
+    return dsn + "?sslmode=require"

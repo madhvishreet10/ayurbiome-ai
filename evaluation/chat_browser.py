@@ -1,40 +1,55 @@
 """Real browser + WSGI. The provider fixture never contacts OpenAI."""
-import hashlib,json,os,secrets,shutil,sys,tempfile,threading
+
+import hashlib, json, os, secrets, shutil, sys, tempfile, threading
 from pathlib import Path
 from unittest.mock import patch
-from wsgiref.simple_server import make_server,WSGIRequestHandler
-from playwright.sync_api import sync_playwright,expect
+from wsgiref.simple_server import make_server, WSGIRequestHandler
+from playwright.sync_api import sync_playwright, expect
 
-sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"source/backend"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "source/backend"))
 import alpha_server as app
 
-class Quiet(WSGIRequestHandler):
-    def log_message(self,*args):pass
 
-seen=[]
-release=threading.Event()
-def provider(prompt,*,instructions):
-    data=json.loads(prompt)
+class Quiet(WSGIRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+seen = []
+release = threading.Event()
+
+
+def provider(prompt, *, instructions):
+    data = json.loads(prompt)
     seen.append(data)
     yield "**First paragraph** [S1]\n\n"
     release.wait(6)
     yield "- <img src=x onerror=alert(1)> [S1]"
 
-def run(browser,url,width,code):
-    page=browser.new_page(viewport={"width":width,"height":750},is_mobile=width<600,has_touch=width<600)
+
+def run(browser, url, width, code):
+    page = browser.new_page(
+        viewport={"width": width, "height": 750},
+        is_mobile=width < 600,
+        has_touch=width < 600,
+    )
     page.set_default_timeout(4000)
-    errors=[]
-    page.on("pageerror",lambda e:errors.append(str(e)))
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
     page.goto(url)
     expect(page.locator("#session")).to_have_text("Sign in")
+
     def send(q):
-        page.fill("#question",q)
+        page.fill("#question", q)
         page.click("#send")
-        expect(page.locator("#send")).to_have_attribute("aria-label","Send message")
+        expect(page.locator("#send")).to_have_attribute("aria-label", "Send message")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+
     def new():
-        if width<850:page.click("#menu")
+        if width < 850:
+            page.click("#menu")
         page.click("#fresh")
+
     page.locator("[data-q]").first.click()
     expect(page.locator(".refs")).to_contain_text("2 sources")
     page.click(".refs")
@@ -53,50 +68,70 @@ def run(browser,url,width,code):
     assert not page.evaluate("localStorage.length")
     page.reload()
     expect(page.locator("#thread article")).to_have_count(0)
-    page.click("#memory");page.check("#consent")
-    page.fill("#note","First year BAMS")
+    page.click("#memory")
+    page.check("#consent")
+    page.fill("#note", "First year BAMS")
     page.click("#save")
     send("Vata")
     page.reload()
-    if width<850:page.click("#menu")
+    if width < 850:
+        page.click("#menu")
     page.click("#history button")
     expect(page.locator("#thread")).to_contain_text("mobile")
     page.click("#session")
-    page.fill("#invite",code)
+    page.fill("#invite", code)
     page.click("#login button")
     expect(page.locator("#session")).to_have_text("GPT enabled")
     assert not page.evaluate("document.cookie")
     release.clear()
-    page.fill("#question","Explain it simply")
+    page.fill("#question", "Explain it simply")
     page.click("#send")
     expect(page.locator("article").last.locator("strong")).to_be_visible()
-    expect(page.locator("#send")).to_have_attribute("aria-label","Stop response")
+    expect(page.locator("#send")).to_have_attribute("aria-label", "Stop response")
     release.set()
     expect(page.locator("article").last.locator("li")).to_be_visible()
     assert not page.locator("img").count()
-    assert seen[-1]["unverified_history"][0]["content"]=="Vata"
-    assert seen[-1]["preferences"]=="First year BAMS"
-    assert seen[-1]["retrieved_sources"][0]["source_identifier"]=="Ah.1.1.011a"
+    assert seen[-1]["unverified_history"][0]["content"] == "Vata"
+    assert seen[-1]["preferences"] == "First year BAMS"
+    assert seen[-1]["retrieved_sources"][0]["source_identifier"] == "Ah.1.1.011a"
     new()
-    page.click("#memory");page.uncheck("#consent");page.click("#save")
+    page.click("#memory")
+    page.uncheck("#consent")
+    page.click("#save")
     send("How would you design a blind study?")
-    assert seen[-1]["unverified_history"]==[] and not seen[-1]["preferences"]
+    assert seen[-1]["unverified_history"] == [] and not seen[-1]["preferences"]
     expect(page.locator("#thread")).to_contain_text("GPT unavailable")
     assert not page.evaluate("localStorage.length")
-    page.click("#session");page.click("#logout")
+    page.click("#session")
+    page.click("#logout")
     expect(page.locator("#session")).to_have_text("Sign in")
-    assert not errors,errors
+    assert not errors, errors
     page.close()
-    print(width,"passed · isolated provider fixture",flush=True)
+    print(width, "passed · isolated provider fixture", flush=True)
 
-with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
-    code=secrets.token_urlsafe(32)
-    config=dict(ALPHA_INVITE_SHA256=hashlib.sha256(code.encode()).hexdigest(),ALPHA_CHAT_FUNDED="yes",ALPHA_GPT="enabled",AI_USAGE_SQLITE=tmp+"/ledger",AI_DAILY_CALL_LIMIT="1",AI_TOTAL_CALL_LIMIT="1",OPENAI_API_KEY="fixture")
-    browser=pw.chromium.launch(executable_path=shutil.which("chromium"))
-    with patch.dict(os.environ,config,clear=True),patch("conversational_alpha.stream",provider),make_server("127.0.0.1",0,app.application,handler_class=Quiet) as server:
-        threading.Thread(target=server.serve_forever,daemon=True).start()
+
+with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+    code = secrets.token_urlsafe(32)
+    config = dict(
+        ALPHA_INVITE_SHA256=hashlib.sha256(code.encode()).hexdigest(),
+        ALPHA_CHAT_FUNDED="yes",
+        ALPHA_GPT="enabled",
+        AI_USAGE_SQLITE=tmp + "/ledger",
+        AI_DAILY_CALL_LIMIT="1",
+        AI_TOTAL_CALL_LIMIT="1",
+        OPENAI_API_KEY="fixture",
+    )
+    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    with (
+        patch.dict(os.environ, config, clear=True),
+        patch("conversational_alpha.stream", provider),
+        make_server("127.0.0.1", 0, app.application, handler_class=Quiet) as server,
+    ):
+        threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
-            for width in (320,390,430,1280):
-                run(browser,f"http://127.0.0.1:{server.server_port}/",width,code)
-        finally:release.set();server.shutdown()
+            for width in (320, 390, 430, 1280):
+                run(browser, f"http://127.0.0.1:{server.server_port}/", width, code)
+        finally:
+            release.set()
+            server.shutdown()
     browser.close()

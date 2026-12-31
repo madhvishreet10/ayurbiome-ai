@@ -1,7 +1,7 @@
 name: Library R2 integration checks
 on:
   push:
-    branches: [library-r2-integration, stage3-scientific-integration]
+    branches: [library-r2-integration, stage3-scientific-integration, conversational-intelligence-alpha]
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,3 +41,4 @@ jobs:
           done
           curl -fsS http://127.0.0.1:3091/ -o /dev/null
           python evaluation/alpha_browser.py
+          python evaluation/chat_browser.py

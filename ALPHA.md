@@ -1,29 +1,30 @@
-# AyurBiome Alpha release
+# Conversational Intelligence Alpha
 
-The only public exhibit is alpha/index.html. It contains five attributed SARIT passages and glosses, an eLife study note and a protein annotation. The latter maps human MMP1 to P03956 via the IMPPAT curated human crosswalk. UniProt Consortium data are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The microbiome note summarizes [eLife 87192](https://doi.org/10.7554/eLife.87192). Neither establishes treatment efficacy. No private search, uploads or account access are exposed.
+The isolated Render service uses stage3-scientific-integration. Start from the repository root with the backend requirements installed and run python source/backend/alpha_server.py. The Render path uses Waitress and the service port. For an existing WSGI runner use alpha_server:application from source/backend, a single process with threads and HTTPS termination. Leave production render.yaml, production databases, the Netlify site and the private relay untouched.
 
-## Verify
+## Review
 
-From the repository root with backend requirements installed, run:
+The home page is the conversational client. /study preserves the quiz and original study tools. The static Netlify draft builder only contains that legacy exhibit. Public mode uses five attributed SARIT glosses, an eLife microbiome note and the UniProt P03956 annotation. Ask “Compare Vata and Pitta”, inspect both originals, ask “कफ के गुण समझाओ”, then try “MMP1”. A model answer is explicitly marked GPT. Unknown questions cannot receive general model answers in unfunded study mode.
 
-    python -m unittest discover -s evaluation
-    python source/backend/alpha_server.py
+The optional AYURBIOME_RESTORED_LIBRARY must be an absolute directory containing an operator-reviewed read-only SQLite snapshot. Only PUBLIC, indexed, reuse-allowed entries with provenance qualify for web answers. Do not mount private archives on a public service or change private access flags for this demo. Scientific articles require an eligible CC BY licence and DOI. Citation checks constrain identifiers and links. They cannot establish entailment or clinical efficacy.
 
-Run python evaluation/alpha_browser.py in another shell with Chromium and Playwright. The loopback server on port 3091 is for testing. The public page keeps topic and quiz state in the current tab. Reset clears them. Simple memory cues and quizzes use local rules. Comparisons use local rules unless authenticated generation succeeds with citations to both sources. Single topics, comparisons and source follow-ups use the study API when configured. A disconnected browser uses the same curated material. The dynamic mode line reports the latest answer path.
+## Privacy and access
 
-## Draft
+Chats stay in tab memory by default. Memory opt-in saves up to 15 conversations of 40 messages each and an optional 400-character learning preference in browser local storage. This is device-local and readable by other users of that browser profile. Turning memory off removes saved data. Erase all chats clears this tab too. Signing out clears these data. Use separate browser profiles for separate reviewers. The service receives the current question and at most eight recent turns. Only enabled inference forwards context, public evidence and optional preferences to OpenAI with store disabled. Provider policies still apply. Do not submit health or identifying information. Keep request bodies and credentials out of logs.
 
-Use an isolated Netlify preview site with available quota and a securely bound NETLIFY_AUTH_TOKEN and NETLIFY_SITE_ID. Install the official Netlify CLI. Run python preview/netlify_draft.py to check staging. Add --deploy-draft to create a unique draft URL. No production flag, repository build, functions or database are needed. Only public content belongs here. Anyone with the link may read it. Check the resulting URL on a phone and verify the mode line before sharing.
+This Alpha supports a single invited reviewer, not multi-user accounts. Bind ALPHA_INVITE_SHA256 to the lowercase SHA-256 digest of a random invitation with at least 32 bytes of entropy. Distribute the invitation privately. Do not reuse the gateway token. Secure HttpOnly SameSite cookies expire after one hour. Sessions are process-local and are revoked on restart. Use HTTPS. A trusted authenticated gateway can instead inject ALPHA_GATEWAY_TOKEN as a bearer after stripping inbound authorization. The frontend receives no service secrets.
 
-For the API variant, serve alpha_server:application with a WSGI server from source/backend behind an HTTPS gateway with connection timeouts, 4 KiB request limit, per-client throttling and disabled request body logging. Include the alpha directory at the repository root. Use a dedicated staging host without production variables. Pass --api-host followed by its hostname to the draft command for a same-origin rewrite. Only use this proxy for public notes. The app allows 60 POST attempts per minute per worker. Direct WSGI hosting serves both the UI and API without a rewrite.
+## Funding and rollback
 
-## Optional authenticated inference
+The previous evaluation allowance is exhausted. Leave ALPHA_CHAT_FUNDED unset. ALPHA_GPT alone cannot enable spending. A future funded session needs explicit authorization, ALPHA_CHAT_FUNDED=yes, ALPHA_GPT=enabled, OPENAI_API_KEY, positive AI_TOTAL_CALL_LIMIT and AI_DAILY_CALL_LIMIT, and an isolated persistent ledger. Limits count attempts, including failures, and do not measure currency. The global throttle allows 60 requests per minute per process. Apply ingress rate limits before broader access.
 
-Keep ALPHA_GPT unset for zero model spend. For an explicitly funded private session, use the direct WSGI site behind an authenticated gateway with CSRF protection. Strip incoming Authorization, inject a random ALPHA_GATEWAY_TOKEN of at least 32 characters as a bearer only after authenticating the tester, and block direct origin access. Notify testers that their questions and selected public notes will go to OpenAI. Use a dedicated OPENAI_API_KEY, an absolute persistent AI_USAGE_SQLITE path on a single host and positive AI_TOTAL_CALL_LIMIT and AI_DAILY_CALL_LIMIT. Leave AI_USAGE_DATABASE_URL unset. Only then set ALPHA_GPT=enabled. The default model is gpt-4.1-mini. Reservations count failed calls too. These caps measure attempts, not currency. Citation validation checks IDs, not entailment. Model output requires review.
+Render requires ALPHA_USAGE_DATABASE_URL for a dedicated database named ayurbiome_alpha_usage with a dedicated restricted role. The URL must omit query options. TLS is required. Never bind the production database. AI_USAGE_DATABASE_URL must be unset. Only local single-host testing may use an absolute persistent AI_USAGE_SQLITE instead of the Alpha PostgreSQL binding. Ephemeral Render SQLite is refused. Requests use GPT-4.1 mini with at most 1,100 output tokens. Draft paragraphs can be replaced by study notes if final validation fails.
 
-## Rollback
+For rollback, disable inference and revoke invitations by removing the bindings and restarting. Use the isolated service's previous successful deployment. Preserve the usage ledger and leave production unchanged.
 
-Disable inference and revoke the gateway token. Remove the draft in Netlify, take the staging WSGI service offline and return to a previously verified draft or the offline preview at ac5fc55. Retain the usage ledger. No production release, database changes or snapshot restoration are part of rollback.
+## Verification
+
+Run python -m unittest discover -s evaluation with backend dependencies. With Chromium and Playwright installed run python evaluation/chat_browser.py. This starts an isolated server with a controlled provider fixture. For the original study suite start the local server on port 3091 and run python evaluation/alpha_browser.py. TEST_PRIVATE_SNAPSHOT=1 checks that the private institutional snapshot stays hidden. TEST_ALPHA_SNAPSHOT=1 is reserved for an approved PUBLIC Agni fixture.
 
 ## Separate R2 operator relay
 

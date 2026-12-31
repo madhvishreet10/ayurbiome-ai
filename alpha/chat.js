@@ -35,6 +35,11 @@ try{
   chats=saved.chats.slice(0,15);memory=true;note=String(saved.note||'').slice(0,400)
  }
 }catch{}
+window.addEventListener('storage',event=>{
+ if(memory&&(event.key===KEY||event.key===null)&&!event.newValue){
+  memory=false;note='';$('note').value='';$('consent').checked=false;$('note').disabled=true;syncMemory()
+ }
+})
 function persist(){
  try{
   if(memory)localStorage.setItem(KEY,JSON.stringify({consent:true,note,chats}))
@@ -92,6 +97,7 @@ function stop(){
  $('question').required=true
 }
 function openChat(chat){
+ if(busy&&active&&!active.turns.length)chats=chats.filter(c=>c!==active)
  stop();active=chat;menu(false)
  $('question').value='';$('thread').replaceChildren();$('welcome').hidden=!!chat
  for(const turn of chat?.turns||[])message(turn)
