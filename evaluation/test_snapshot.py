@@ -43,8 +43,11 @@ class SnapshotTest(unittest.TestCase):
             patch.dict(
                 os.environ,
                 {
-                    "LIBRARY_S3_BUCKET": BUCKET,
-                    "LIBRARY_S3_ENDPOINT_URL": "https://example.org",
+                    "R2_BUCKET": BUCKET,
+                    "R2_ENDPOINT_URL": "https://example.org",
+                    "R2_ACCESS_KEY_ID": "test-id",
+                    "R2_SECRET_ACCESS_KEY": "test-secret",
+                    "R2_REGION": "auto",
                 },
                 clear=True,
             ),
