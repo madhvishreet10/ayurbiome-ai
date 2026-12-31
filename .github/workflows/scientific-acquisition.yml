@@ -1,0 +1,30 @@
+name: Scientific acquisition smoke
+on:
+  push:
+    branches: [scientific-uniprot-expansion]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Live bounded public API checks
+        working-directory: source/backend
+        run: |
+          python -m py_compile acquire_uniprot.py acquire_pubchem.py
+          python - <<'PY'
+          import acquire_uniprot, acquire_pubchem
+          for accession in ('P03956','P08253','P14780','P08246','Q16236'):
+              row = acquire_uniprot.fetch(accession)
+              assert row[0] == accession and row[1] == 9606
+              print('Verified human protein:', accession)
+          row = acquire_pubchem.fetch('RZVAJINKPMORJF-UHFFFAOYSA-N')
+          assert row[1] == 1983
+          print('Verified PubChem CID:', row[1])
+          PY
