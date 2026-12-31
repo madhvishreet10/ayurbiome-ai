@@ -12,7 +12,7 @@ ALIASES = {
  "nidra":["nidrā","निद्रा","sleep","नींद"], "ahara":["āhāra","आहार","food","diet"],
  "rasayana":["rasāyana","रसायन","rejuvenation"], "ayurveda":["āyurveda","आयुर्वेद"],
  "guna":["guṇa","गुण","properties","qualities"], "sthana":["sthāna","स्थान","location"], "karma":["karma","कर्म","functions"], "vriddhi":["vṛddhi","वृद्धि","increase"], "kshaya":["kṣaya","क्षय","depletion"],
- "dhatu":["dhātu","धातु"], "prameha":["prameha","प्रमेह"], "ojas":["ojas","ओज"],
+ "mala":["malas","मल"], "dhatu":["dhātu","dhatus","धातु"], "prameha":["prameha","प्रमेह"], "ojas":["ojas","ओज"],
 }
 ALIASES.update({
  "prakriti":["prakṛti","प्रकृति","constitution","body type"],
@@ -47,6 +47,8 @@ def concept_groups(question):
     return groups[:16]
 
 def _retrieve(question,limit=12):
+    if not os.environ.get("LIBRARY_DATABASE_URL"):
+        return []
     import psycopg
     q=question.lower()
     groups=concept_groups(question)
