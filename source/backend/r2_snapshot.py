@@ -17,19 +17,9 @@ BUCKET = "ayurbiome-knowledge"
 
 
 def client():
-    from library_uploads import _s3
+    from r2_storage import client as private_r2_client
 
-    if os.getenv("LIBRARY_S3_BUCKET") != BUCKET or not re.fullmatch(
-        r"https://[a-f0-9]{32}(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com/?",
-        os.getenv("LIBRARY_S3_ENDPOINT_URL", ""),
-    ):
-        raise ValueError("Wrong bucket or endpoint")
-    if not all(
-        os.getenv(k)
-        for k in ("LIBRARY_S3_ACCESS_KEY_ID", "LIBRARY_S3_SECRET_ACCESS_KEY")
-    ):
-        raise ValueError("Missing server bindings")
-    return _s3()
+    return private_r2_client()
 
 
 def key(pin, name):
