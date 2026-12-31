@@ -28,3 +28,22 @@ jobs:
           assert row[1] == 1983
           print('Verified PubChem CID:', row[1])
           PY
+      - name: Persist verified pilot records
+        working-directory: source/backend
+        run: |
+          python - <<'PY'
+          import sqlite3
+          with sqlite3.connect('pilot-targets.sqlite') as db:
+              db.execute('CREATE TABLE target_identifier_crosswalk(uniprot_id TEXT)')
+              db.execute('CREATE TABLE bioactivity_record(uniprot_id_raw TEXT)')
+              db.executemany('INSERT INTO target_identifier_crosswalk VALUES(?)', [(x,) for x in ('P03956','P08253','P14780','P08246','Q16236')])
+          PY
+          python acquire_uniprot.py pilot-targets.sqlite scientific-pilot.sqlite --limit 5
+          python acquire_pubchem.py scientific-pilot.sqlite RZVAJINKPMORJF-UHFFFAOYSA-N
+          python - <<'PY'
+          import sqlite3
+          with sqlite3.connect('scientific-pilot.sqlite') as db:
+              assert db.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
+              assert db.execute('SELECT count(*) FROM protein_annotation WHERE taxon_id=9606').fetchone()[0]==5
+              assert db.execute('SELECT count(*) FROM pubchem_identity WHERE cid=1983').fetchone()[0]==1
+          PY
