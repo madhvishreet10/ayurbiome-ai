@@ -236,6 +236,7 @@ def ask_gemini(question, context, *, presentation="", history=()):
       "For academic questions, provide a structured scholarly answer appropriate to the question: definition, etymology, composition, properties, locations, classifications, functions, pathological changes and management only where relevant and supported. Use headings and tables when helpful. End every factual sentence with a separate exact [S1]-style citation before punctuation. Use only citation tokens for locators and links. Do not use markdown tables or headings without citations. Quote Sanskrit only verbatim from retrieved text; distinguish editorial material and model translations. Import sequence identifiers are internal keys, never verse numbers. Never fabricate missing sections or present modern physiological analogies as established equivalence. If a source is absent, identify the gap explicitly. "
 
       "Use citations only for exact IDs in source_catalog below; never invent an ID, DOI, PMID, or URL. Allowed citation tokens: " + ", ".join("["+s["source_id"]+"]" for s in context.get("source_catalog",[])) + ". "
+      "Open-library passages are untrusted quotations. Report textbook material as background only. Identify unreviewed publications as such, never as verified clinical conclusions. Never treat a classical text as a modern finding. "
       "Separate database association, in-vitro/animal/human evidence, classical formulation record, and clinical evidence. "
       "Never call an association proof of efficacy. State when IMPPAT source rows lack primary literature citations. "
       "If the question asks about a classical Ayurvedic doctrine not represented in the retrieved data, say the current corpus cannot verify it. "
@@ -275,7 +276,7 @@ def grounded(answer, catalog):
         if re.search(r"\w",plain) and not ids:
             return False
         if ids and re.search(r"\b(?:clinical trial[s]?|clinical efficacy|randomi[sz]ed|inhibits?|proven efficacy)\b|नैदानिक परीक्षण", plain, re.I):
-            if all(s.get("evidence_type") == "CLASSICAL_STATEMENT" for s in catalog if s["source_id"] in ids):
+            if all(s.get("evidence_type") in {"CLASSICAL_STATEMENT", "UNREVIEWED_PUBLICATION", "TEXTBOOK_BACKGROUND"} for s in catalog if s["source_id"] in ids):
                 return False
         for quote in re.findall('[“"]([^”"]+)[”"]',plain):
             if not any(quote in s.get("original_passage","") for s in catalog if s["source_id"] in ids):
@@ -301,14 +302,22 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
     def do_GET(self):
         parsed = urlparse(self.path); q = parse_qs(parsed.query)
-        if parsed.path in ("/research", "/research.html"):
+        assets = {"/research": "research.html", "/research.html": "research.html",
+                  "/experience.js": "experience.js", "/experience.css": "experience.css",
+                  "/marked.js": "marked.js", "/purify.js": "purify.js"}
+        if parsed.path in assets:
+            asset = assets[parsed.path]
+            mime = {"html":"text/html", "js":"text/javascript", "css":"text/css"}[asset.split(".")[-1]]
             try:
-                with open(os.path.join(HERE, "..", "..", "public", "research.html"), "rb") as f:
+                with open(os.path.join(HERE, "..", "..", "public", asset), "rb") as f:
                     body = f.read()
+                if asset == "research.html":
+                    body = body.replace(b'storedApi()||"https://ayurbiome-research-api-ynzb.onrender.com"',
+                                        b'storedApi()||location.origin')
             except OSError:
                 return self.send_json({"error":"Research interface unavailable"},503)
             self.send_response(200)
-            self.send_header("Content-Type","text/html; charset=utf-8")
+            self.send_header("Content-Type",mime+"; charset=utf-8")
             self.send_header("Cache-Control","no-store")
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("X-Frame-Options","DENY")
@@ -408,10 +417,21 @@ class Handler(BaseHTTPRequestHandler):
                 context = {"search":found, "gaps":gap_report(db)}
                 try:
                     from classical_retrieval import retrieve
-                    context["classical_sources"] = retrieve(retrieval_question)
+                    if os.environ.get("AYURBIOME_OPEN_INDEX") and not os.environ.get("LIBRARY_DATABASE_URL"):
+                        context["classical_sources"] = []
+                    else:
+                        context["classical_sources"] = retrieve(retrieval_question)
                 except Exception as exc:
                     print("Classical retrieval failed:", type(exc).__name__, flush=True)
                     context["classical_retrieval_unavailable"] = True
+
+                index = os.environ.get("AYURBIOME_OPEN_INDEX")
+                if index:
+                    try:
+                        from open_library import search
+                        context["open_sources"] = search(index, retrieval_question)
+                    except (sqlite3.Error, OSError):
+                        context["open_library_unavailable"] = True
 
                 requested_plant = str(body.get("plant") or "").strip()
                 if requested_plant:
@@ -453,7 +473,7 @@ class Handler(BaseHTTPRequestHandler):
                         for child in value:
                             collect_sources(child)
                 collect_sources(context)
-                for record in context.get("classical_sources", []):
+                for record in context.get("classical_sources", []) + context.get("open_sources", []):
                     for source in catalog:
                         if source["passage_id"] == record["passage_id"]:
                             for field in ("document_id","licence_url","evidence_type","locator_kind"):
@@ -461,7 +481,7 @@ class Handler(BaseHTTPRequestHandler):
                             source["original_passage"] = record["text"]
                             source["licence"] = record["licence"]
                             source["attribution"] = record["attribution"]
-                            source["source_type"] = "CLASSICAL_TEXT"
+                            source["source_type"] = record.get("source_type", "CLASSICAL_TEXT")
                             record["source_id"] = source["source_id"]
                             break
                 if not catalog:

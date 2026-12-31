@@ -101,6 +101,12 @@ function renderAnswer(turn) {
         .join(" "),
     );
     cards.set(s.source_id, { card, summary });
+    if (/^https?:\/\/creativecommons\.org\/licenses\//i.test(s.licence_url)) {
+      const license = node(card, "a", "View licence");
+      license.href = s.licence_url;
+      license.target = "_blank";
+      license.rel = "noopener noreferrer";
+    }
     if (s.original_passage) node(card, "p", s.original_passage, "passage");
     node(
       card,

@@ -1,7 +1,7 @@
 """Rights-gated, page-level ingestion of verified private PDF uploads.
 
 Run in a trusted backend environment with existing library credentials.
-No public retrieval or OCR is performed by this worker.
+Opt-in OCR candidates remain in OCR_REQUIRED documents for manual review.
 """
 import argparse
 import hashlib
@@ -15,7 +15,7 @@ import os
 ALLOWED_RIGHTS = ("PUBLIC_DOMAIN", "OPEN_ACCESS_REUSE_ALLOWED")
 
 
-def ingest(upload_id, rights, rights_notes):
+def ingest(upload_id, rights, rights_notes, ocr_models=None):
     from pypdf import PdfReader
     if rights not in ALLOWED_RIGHTS or not rights_notes.strip():
         raise ValueError("Documented reuse rights are required before extraction.")
@@ -37,7 +37,7 @@ def ingest(upload_id, rights, rights_notes):
     title, kind, lang, key, sha, size = row
     doc_id = str(upload_id)
     try:
-        with tempfile.TemporaryFile() as f:
+        with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
             response = _s3().get_object(Bucket=os.environ["LIBRARY_S3_BUCKET"], Key=key)
             digest = hashlib.sha256()
             total = 0
@@ -52,6 +52,7 @@ def ingest(upload_id, rights, rights_notes):
                 response["Body"].close()
             if total != size or digest.hexdigest() != sha:
                 raise ValueError("Object checksum mismatch.")
+            f.flush()
             f.seek(0)
             reader = PdfReader(f)
             if reader.is_encrypted:
@@ -90,16 +91,25 @@ def ingest(upload_id, rights, rights_notes):
                         (section_id,doc_id,"OCR_REVIEW" if len(txt)<40 else "PAGE",page_no,page_no,page_no,
                          "PDF page "+str(page_no),lang)
                     )
-                    if len(txt)<40:
-                        continue
+                    method, confidence = "TEXT_LAYER", None
+                    if len(txt) < 40:
+                        if not ocr_models:
+                            continue
+                        from multilingual_ocr import pdf_page, LANGS
+                        code = (lang or "").split("-")[0]
+                        candidate = pdf_page(f.name, page_no, code if code in LANGS else "auto", ocr_models)
+                        txt, confidence = candidate["text"], candidate["confidence"]
+                        method = "OCR_REVIEW"
+                        if not txt:
+                            continue
                     for offset in range(0,len(txt),2000):
                         passage = txt[offset:offset+2000]
                         count += 1
                         conn.execute(
                             "INSERT INTO library_passage(passage_id,document_id,section_id,passage_number,"
-                            "page_number,text_content,language_code,extraction_method,content_sha256) "
-                            "VALUES (%s,%s,%s,%s,%s,%s,%s,'TEXT_LAYER',%s)",
-                            (str(uuid.uuid4()),doc_id,section_id,count,page_no,passage,lang,
+                            "page_number,text_content,language_code,extraction_method,extraction_confidence,content_sha256) "
+                            "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                            (str(uuid.uuid4()),doc_id,section_id,count,page_no,passage,lang,method,confidence,
                              hashlib.sha256(passage.encode()).hexdigest())
                         )
                 status = "OCR_REQUIRED" if ocr_pages else "EXTRACTED"
@@ -124,5 +134,6 @@ if __name__ == "__main__":
     parser.add_argument("upload_id", type=lambda x: str(uuid.UUID(x)))
     parser.add_argument("--rights", required=True, choices=ALLOWED_RIGHTS)
     parser.add_argument("--rights-notes", required=True)
+    parser.add_argument("--ocr-models", help="Local Tesseract model directory for scan review")
     args = parser.parse_args()
-    print(json.dumps(ingest(args.upload_id,args.rights,args.rights_notes)))
+    print(json.dumps(ingest(args.upload_id,args.rights,args.rights_notes,args.ocr_models)))
