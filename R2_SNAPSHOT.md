@@ -75,3 +75,19 @@ The private review file reports candidate matches against the snapshot and
 earlier rows in the export. It never automatically merges or deletes anything.
 Check editions, rights, alternate identifiers and near-duplicate titles before
 admitting unmatched documents. The original data is excluded from all totals.
+
+## Signing and transfer boundaries
+
+R2 uses the dedicated R2 bindings above. The S3 SDK must read the secret
+access key locally to sign each request. An HTTP secret substituted by an
+outbound proxy after signing cannot provide that capability. Render and
+Codex do not inherit each other's environment variables. Run only on a
+trusted machine with the archive, the manifest, an approved R2 hostname
+and securely injected, bucket-scoped signing credentials. Never copy a
+secret into a repo, prompt, command line or diagnostic log.
+
+The adapter signs the payload SHA-256 and uses fixed-length PUT requests.
+The offline wire test stops a synthetic request before it leaves the
+process. Simulated transfers and local restores do not verify live R2
+access. Verify free storage and operation allowances before any live transfer.
+Keep the bucket private and do not route backup files through the preview.
