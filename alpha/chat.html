@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>AyurBiome · Study Alpha</title>
+<link rel="stylesheet" href="/chat.css"><script defer src="/chat.js"></script>
+</head><body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="sprig" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M24 43V16M24 24Q10 15 24 3Q38 15 24 24ZM24 36Q5 36 4 15Q22 17 24 36Q43 36 44 15Q26 17 24 36ZM24 36L12 24M24 36L36 24"/></g></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20"/></symbol>
+<symbol id="atom" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="11" ry="4" transform="rotate(-45 12 12)"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M3 7H7M12 7H21M3 17H12M17 17H21"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></symbol>
+</svg>
+<button id="shade" hidden aria-label="Close menu"></button>
+<aside id="rail">
+<div class="brand"><svg><use href="#sprig"/></svg>AyurBiome</div>
+<button id="fresh"><span>＋</span> New chat</button>
+<h2>Recent chats</h2><nav id="history" aria-label="Chat history"></nav>
+<div class="tools"><a href="/study"><svg><use href="#book"/></svg> Study room <span>→</span></a>
+<button id="settings"><svg><use href="#tune"/></svg> Memory &amp; privacy</button></div>
+</aside>
+<main>
+<header><button id="menu" aria-label="Chat menu" aria-expanded="false">☰</button><span class="label">Study Alpha</span><button id="session">Study notes</button></header>
+<div id="scroll"><div class="wrap">
+<section id="welcome">
+<svg class="seal" aria-hidden="true" viewBox="0 0 120 96">
+<g stroke="currentColor" fill="none"><circle cx="60" cy="49" r="39"/><circle cx="60" cy="49" r="45" stroke-dasharray="1 5"/><path d="M1 49H27M93 49H119M60 2V15M60 83V96"/></g>
+<use href="#sprig" x="29" y="19" width="62" height="62"/></svg>
+<h1>What are you<br>curious <em>about?</em></h1>
+<p>Explore Ayurveda and modern science, in your own words.</p>
+<div id="suggest">
+<button data-q="Compare Vata and Pitta. What do they have in common?"><svg><use href="#book"/></svg><b>Classical texts</b>Compare Vata and Pitta<span>→</span></button>
+<button data-q="How do scientists study the skin microbiome?"><svg><use href="#atom"/></svg><b>Research</b>Explore the skin microbiome<span>→</span></button>
+<button lang="hi" data-q="कफ के गुण सरल भाषा में समझाओ"><svg><use href="#sprig"/></svg><b>हिन्दी में</b>कफ के गुण समझाओ<span>→</span></button>
+</div></section>
+<section id="thread" aria-label="Conversation" aria-live="polite"></section>
+</div></div>
+<footer><form id="composer"><textarea id="question" rows="2" maxlength="1500" placeholder="Ask AyurBiome anything…" aria-label="Message" required></textarea>
+<div class="bar"><button type="button" id="memory">Memory off</button><button type="submit" id="send" aria-label="Send message">↑</button></div></form>
+<div id="notice">Study notes only · GPT off · Avoid personal health details</div></footer>
+</main>
+<dialog id="panel"><button class="close" aria-label="Close">×</button><div id="sources"></div></dialog>
+<dialog id="prefs"><button class="close" aria-label="Close">×</button><h2>Memory &amp; privacy</h2>
+<p>By default, closing or reloading this tab clears your chats. The server receives your question and up to eight recent messages. When enabled, GPT receives them too.</p>
+<label><input type="checkbox" id="consent"> Save up to 15 chats on this device</label>
+<p>Anyone using this browser profile can read saved chats and preferences. Turning memory off removes saved data and keeps the current session in this tab.</p>
+<label for="note">What should I remember about how you learn?</label><textarea id="note" maxlength="400" placeholder="For example, explain concepts at first-year BAMS level."></textarea>
+<p>This optional note travels with each question when memory is on. Keep health information out.</p>
+<button id="save" class="solid">Save preferences</button><button id="clear">Erase all chats</button></dialog>
+<dialog id="account"><button class="close" aria-label="Close">×</button><h2>Study Alpha access</h2><p id="state"></p>
+<form id="login"><label for="invite">Private invitation code</label><input type="password" id="invite" autocomplete="off" maxlength="256" required><button class="solid">Sign in</button></form>
+<button id="logout" class="solid">Sign out</button>
+<p>Study notes come from public sources. GPT answers can contain errors. This is an educational preview, not medical advice.</p></dialog>
+</body></html>

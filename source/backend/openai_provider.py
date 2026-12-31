@@ -45,3 +45,35 @@ def generate(prompt, *, instructions="", opener=None, max_output_tokens=2048):
         return result
     finally:
         _slots.release()
+
+
+def stream(prompt, *, instructions, opener=None):
+    """Yield Responses text deltas. Never retry a reserved call or accept a truncated stream."""
+    key=os.environ.get("OPENAI_API_KEY")
+    if not key or not _slots.acquire(blocking=False):
+        raise ProviderBusy("Generation unavailable")
+    try:
+        body=json.dumps(dict(model="gpt-4.1-mini",input=prompt,instructions=instructions,
+            max_output_tokens=1100,stream=True,store=False)).encode()
+        request=urllib.request.Request("https://api.openai.com/v1/responses",data=body,
+            headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
+        attempt=reserve("openai",len(prompt.encode())+len(instructions.encode()))
+        with (opener or urllib.request.urlopen)(request,timeout=35) as response:
+            total=0
+            for line in response:
+                total+=len(line)
+                if total>2_000_000: raise ValueError("Oversize response")
+                if not line.startswith(b"data:"):continue
+                event=json.loads(line[5:])
+                kind=event.get("type")
+                if kind=="response.output_text.delta":
+                    yield event["delta"]
+                elif kind=="response.completed" and event["response"]["status"]=="completed":
+                    usage=event["response"].get("usage") or {}
+                    record_tokens(attempt,usage.get("input_tokens"),usage.get("output_tokens"))
+                    return
+                elif kind in ("error","response.incomplete","response.failed"):
+                    break
+        raise RuntimeError("Incomplete response")
+    finally:
+        _slots.release()

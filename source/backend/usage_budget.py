@@ -15,6 +15,10 @@ class BudgetBlocked(RuntimeError):
 def ledger():
     dsn = os.getenv("AI_USAGE_DATABASE_URL")
     path = os.getenv("AI_USAGE_SQLITE")
+    if os.getenv("RENDER"):
+        # Ephemeral disks cannot enforce a lifetime cap across deploys.
+        dsn = alpha_ledger_dsn()
+        path = None
     if bool(dsn) == bool(path):
         raise BudgetBlocked("Configure one usage ledger")
     if dsn:
@@ -73,3 +77,14 @@ def record_tokens(request_id, inputs, outputs):
     except Exception:
         # The reservation is already durable. Never retry a paid call to log telemetry.
         return
+
+
+def alpha_ledger_dsn():
+    from urllib.parse import urlsplit
+    dsn=os.getenv("ALPHA_USAGE_DATABASE_URL","")
+    if not dsn or dsn in (os.getenv("DATABASE_URL"),os.getenv("AI_USAGE_DATABASE_URL")):
+        return None
+    url=urlsplit(dsn)
+    if url.scheme not in ("postgres","postgresql") or not url.hostname or url.path!="/ayurbiome_alpha_usage" or url.query or url.fragment:
+        return None
+    return dsn+"?sslmode=require"

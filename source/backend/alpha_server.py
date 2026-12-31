@@ -5,6 +5,8 @@ from pathlib import Path
 from collections import deque
 from conversation import build_prompt, checked_answer
 from openai_provider import generate
+import alpha_access as access
+import conversational_alpha as chat
 
 PAGE = (Path(__file__).resolve().parents[2] / "alpha/index.html").read_text()
 DATA = json.loads(PAGE.split('id="sources">')[1].split("</script>")[0])
@@ -28,21 +30,8 @@ WINDOW = deque()
 LOCK = threading.Lock()
 
 
-def study(payload, auth):
-    q, ids, lang = (payload[k] for k in ("question", "ids", "language"))
-    if not (
-        isinstance(q, str)
-        and 0 < len(q.strip()) <= 500
-        and type(lang) == int
-        and lang in range(3)
-        and isinstance(ids, list)
-        and 0 <= len(ids) <= 5
-        and all(type(i) == int and 0 <= i < 7 for i in ids)
-        and len(set(ids)) == len(ids)
-    ):
-        raise ValueError
+def exhibit(ids,lang):
     rows = []
-    facts = []
     for i in ids:
         if i < 5:
             locator, original = DATA["records"][i]
@@ -56,7 +45,6 @@ def study(payload, auth):
             kind = "PROTEIN_ANNOTATION" if i == 6 else "OBSERVATIONAL_METHODS"
             fact = row[1 + lang]
             original = ""
-        facts.append(fact)
         rows.append(
             dict(
                 source_id=f"S{len(rows) + 1}",
@@ -65,8 +53,29 @@ def study(payload, auth):
                 source_identifier=locator,
                 original_passage=original,
                 study_note=fact,
+                citation_or_url="https://github.com/sarit/SARIT-corpus/blob/master/astangahrdayasamhita.xml" if i<5 else row[5],
+                attribution="Das & Emmerick (1997) · TEI Richard Mahoney, Indica et Buddhica · SARIT 2014–2018 · CC BY-SA 3.0 · Study gloss" if i<5 else locator,
+                licence_url="https://creativecommons.org/licenses/by-sa/3.0/" if i<5 else "",
             )
         )
+    return rows
+
+
+def study(payload, auth):
+    q, ids, lang = (payload[k] for k in ("question", "ids", "language"))
+    if not (
+        isinstance(q, str)
+        and 0 < len(q.strip()) <= 500
+        and type(lang) == int
+        and lang in range(3)
+        and isinstance(ids, list)
+        and 0 <= len(ids) <= 5
+        and all(type(i) == int and 0 <= i < 7 for i in ids)
+        and len(set(ids)) == len(ids)
+    ):
+        raise ValueError
+    rows = exhibit(ids,lang)
+    facts=[row["study_note"] for row in rows]
     if not ids:
         return library_study(q, lang, auth)
     fallback = dict(
@@ -114,7 +123,7 @@ def library_study(q, lang, auth):
         return missing
     try:
         from unified_classical import retrieve
-        records = retrieve(q, 5)
+        records = retrieve(q, 5, public=True)
     except Exception:
         return dict(missing, mode="Library unavailable")
     rows = []
@@ -143,7 +152,11 @@ def library_study(q, lang, auth):
         pass
     return dict(fallback, mode="GPT unavailable · Original passages")
 
+WEB=Path(__file__).resolve().parents[2]/"alpha"
+ASSETS={"/":("chat.html","text/html; charset=utf-8"),"/chat.css":("chat.css","text/css"),"/chat.js":("chat.js","text/javascript; charset=utf-8")}
+
 def application(env, start):
+    extra=[]
     def send(status, body=b"", mime="application/json"):
         start(
             status,
@@ -153,18 +166,25 @@ def application(env, start):
                 ("X-Frame-Options", "DENY"),
                 ("X-Content-Type-Options", "nosniff"),
                 ("Referrer-Policy", "no-referrer"),
-            ],
+            ]+extra,
         )
         return [body]
 
     route = env["REQUEST_METHOD"], env["PATH_INFO"]
-    if route == ("GET", "/"):
+    if route[0] in ("HEAD","GET") and route[1] in ASSETS:
+        name,mime=ASSETS[route[1]]
+        extra.append(("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"))
+        return send("200 OK",(WEB/name).read_bytes() if route[0]=="GET" else b"",mime)
+    if route==("GET","/api/session"):
+        signed=access.authenticated(env) or access.gateway(env.get("HTTP_AUTHORIZATION",""))
+        return send("200 OK",json.dumps(dict(signed=signed,enabled=signed and access.ready(),invites=access.configured())).encode())
+    if route == ("GET", "/study"):
         return send(
             "200 OK",
             PAGE.replace("const backend=false", "const backend=true").encode(),
             "text/html; charset=utf-8",
         )
-    if route not in (("POST", "/api/alpha"), ("POST", "/api/converse")):
+    if route not in (("POST", "/api/alpha"), ("POST", "/api/converse"),("POST","/api/session")):
         return send("404 Not Found")
     if (
         env.get("CONTENT_TYPE") != "application/json"
@@ -183,11 +203,23 @@ def application(env, start):
         if not 0 < size <= (32768 if route[1] == "/api/converse" else 4096):
             raise ValueError
         data = json.loads(env["wsgi.input"].read(size))
+        if not isinstance(data,dict): raise ValueError
+        if route[1]=="/api/session":
+            cookie=access.login(env,data)
+            if not cookie:return send("403 Forbidden")
+            extra.append(("Set-Cookie",cookie))
+            return send("200 OK",b"{}")
         if route[1] == "/api/converse":
-            from conversational_alpha import converse
-            result = converse(data, env.get("HTTP_AUTHORIZATION", ""))
+            request=chat.validate(data)
+            authorized=access.authenticated(env) or access.gateway(env.get("HTTP_AUTHORIZATION",""))
+            events=chat.events(request,authorized,exhibit,language_ok)
+            if env.get("HTTP_ACCEPT")=="application/x-ndjson":
+                extra.append(("X-Accel-Buffering","no"))
+                send("200 OK",mime="application/x-ndjson")
+                return ((json.dumps(event)+"\n").encode() for event in events)
+            result=list(events)[-1]
         else:
-            result = study(data, env.get("HTTP_AUTHORIZATION", ""))
+            result = study(data, env.get("HTTP_AUTHORIZATION", "") if access.ready() else "")
     except (KeyError, TypeError, ValueError, RecursionError):
         return send("400 Bad Request")
     return send("200 OK", json.dumps(result).encode())
@@ -196,4 +228,8 @@ def application(env, start):
 if __name__ == "__main__":
     from wsgiref.simple_server import make_server
 
-    make_server("127.0.0.1", 3091, application).serve_forever()
+    if os.getenv("RENDER"):
+        from waitress import serve
+        serve(application,host="0.0.0.0",port=int(os.environ["PORT"]),threads=6,max_request_body_size=32768)
+    else:
+        make_server("127.0.0.1",3091,application).serve_forever()
