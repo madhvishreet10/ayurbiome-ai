@@ -54,6 +54,7 @@ def study(payload, auth):
     fallback = dict(
         answer="\n\n".join(facts), mode="Study API · Verified notes · GPT off"
     )
+    fallback["generated"] = False
     token = os.getenv("ALPHA_GATEWAY_TOKEN", "")
     if not (
         os.getenv("ALPHA_GPT") == "enabled"
@@ -76,7 +77,11 @@ def study(payload, auth):
         if set(re.findall(r"\[(S\d+)\]", answer)) == {
             r["source_id"] for r in rows
         } and checked_answer(answer, rows, q):
-            return dict(answer=answer, mode="Live GPT · Check claims against sources")
+            return dict(
+                answer=answer,
+                generated=True,
+                mode="Live GPT · Check claims against sources",
+            )
     except Exception:
         pass
     return dict(fallback, mode="GPT unavailable · Verified notes")

@@ -54,7 +54,7 @@ function reply(message,ids=[]){
  const a=add('article',chat,message)
  for(const i of ids){
   const [loc,verse]=records[i],d=add('details',a,'')
-  add('summary',d,t('Read source','मूल पाठ','Source dekho')+' · '+loc)
+  add('summary',d,'[S'+(ids.indexOf(i)+1)+'] '+t('Read source','मूल पाठ','Source dekho')+' · '+loc)
   add('div',d,'Aṣṭāṅgahṛdayasaṃhitā · SARIT')
   add('q',d,verse)
   const link=add('a',d,'SARIT · Das & Emmerick (1997)')
@@ -99,13 +99,13 @@ async function explain(raw,ids,message){
    if(!r.ok)throw Error()
    const data=await r.json()
    if(turn!==generation)return
-   result=data.answer
-   statusLabel(data.mode)
+   result=data.generated||ids.length===1?data.answer:message
+   statusLabel(!data.generated&&ids.length>1?'Local comparison · '+data.mode:data.mode)
   }catch{if(turn!==generation)return;statusLabel('API unavailable · Local study rules')}
  }
  reply(result,ids.filter(i=>i<5))
  for(const id of ids.filter(i=>i>=5)){
-  const row=science[id-5],a=add('a',chat.lastChild,'\n'+row[4])
+  const row=science[id-5],a=add('a',chat.lastChild,'\n[S'+(ids.indexOf(id)+1)+'] '+row[4])
   a.href=row[5];a.target='_blank';a.rel='noopener noreferrer'
  }
 }
@@ -160,7 +160,6 @@ function answer(raw){
   const pair=selected.slice().sort().join(''),common={'01':t('light','हल्का','halka'),'02':t('cold','ठंडा','thanda'),'12':t('no identical terms in these glosses','इन अर्थों में कोई समान शब्द नहीं','in glosses mein exact match nahi')}
   message=t('Shared quality','समान गुण','Common guna')+' — '+common[pair]+(simple?' · '+selected.map(i=>n[i]).join(' & '):'\n\n'+message)
  }
- if(compare||selected.length>1)return reply(message,selected)
  return explain(raw,selected,message)
 }
 $('form').onsubmit=e=>{e.preventDefault();answer(input.value)}

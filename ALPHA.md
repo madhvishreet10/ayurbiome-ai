@@ -9,7 +9,7 @@ From the repository root with backend requirements installed, run:
     python -m unittest discover -s evaluation
     python source/backend/alpha_server.py
 
-Run python evaluation/alpha_browser.py in another shell with Chromium and Playwright. The loopback server on port 3091 is for testing. The public page keeps topic and quiz state in the current tab. Reset clears them. Comparison, simple explanations and quizzes use local rules. Single topics and source follow-ups use the study API when configured. A disconnected browser uses the same curated material. The dynamic mode line reports the latest answer path.
+Run python evaluation/alpha_browser.py in another shell with Chromium and Playwright. The loopback server on port 3091 is for testing. The public page keeps topic and quiz state in the current tab. Reset clears them. Simple memory cues and quizzes use local rules. Comparisons use local rules unless authenticated generation succeeds with citations to both sources. Single topics, comparisons and source follow-ups use the study API when configured. A disconnected browser uses the same curated material. The dynamic mode line reports the latest answer path.
 
 ## Draft
 

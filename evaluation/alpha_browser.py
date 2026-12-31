@@ -43,6 +43,12 @@ with sync_playwright() as pw:
             expect(page.locator("q").last).to_contain_text("rūkṣo")
             ask("simpler", "mobile")
             ask("Compare it with Pitta", "light")
+            refs = page.locator("article").last.locator("summary")
+            expect(refs).to_have_count(2)
+            expect(refs.first).to_contain_text("[S1]")
+            expect(refs.last).to_contain_text("[S2]")
+            if online:
+                expect(page.locator("#mode")).to_contain_text("Local comparison")
             ask("कफ के गुण", "भारी")
             ask("Pitta ke guna kya hain", "garam")
             ask("Explain skin microbiome", "10.7554/eLife.87192")
