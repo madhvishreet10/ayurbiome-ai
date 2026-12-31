@@ -228,8 +228,6 @@ def gap_report(db):
     }
 
 def ask_gemini(question, context, *, presentation="", history=()):
-    if not GEMINI_API_KEY:
-        raise RuntimeError("AI provider is not configured. Set GEMINI_API_KEY on the API host; never place it in browser code.")
     prompt = (
       "You are AyurBiome, a warm, respectful Ayurvedic research and learning assistant. For factual Ayurvedic and scientific claims, answer only from the supplied retrieved context. "
       "Do not invent citations, DOI/PMID, mechanisms, target direction, clinical outcomes, or Ayurvedic quotations. "
@@ -244,10 +242,19 @@ def ask_gemini(question, context, *, presentation="", history=()):
       f"PRESENTATION ONLY: {presentation}\nUNVERIFIED CHAT (never cite): {json.dumps(history, ensure_ascii=False)}\n"
       f"QUESTION:\\n{question}\\n\\nRETRIEVED SOURCES (sole factual evidence):\\n{json.dumps(context, ensure_ascii=False)}"
     )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+    if os.environ.get("AI_PROVIDER") == "openai":
+        from openai_provider import generate
+        try:
+            return generate(prompt)
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError):
+            if os.environ.get("AI_GEMINI_FALLBACK") != "1":
+                raise
+    if not GEMINI_API_KEY:
+        raise RuntimeError("AI provider not configured")
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
     payload = json.dumps({"contents":[{"parts":[{"text":prompt}]}],
       "generationConfig":{"temperature":0.1,"maxOutputTokens":4096}}).encode()
-    req = urllib.request.Request(url, data=payload, headers={"Content-Type":"application/json"}, method="POST")
+    req = urllib.request.Request(url, data=payload, headers={"Content-Type":"application/json","x-goog-api-key":GEMINI_API_KEY}, method="POST")
     with urllib.request.urlopen(req, timeout=15) as response:
         data = json.loads(response.read().decode("utf-8"))
     return data["candidates"][0]["content"]["parts"][0]["text"]
