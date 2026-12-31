@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>AyurBiome Alpha</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ed;color:#193e32;font:16px/1.55 system-ui,sans-serif}
+main{max-width:820px;margin:auto;padding:0 16px 18px}
+header,form,nav,.row{display:flex;align-items:center;gap:8px}header{padding:18px 0;justify-content:space-between}
+strong,h1{font-family:Georgia,serif;font-weight:normal}strong{font-size:26px;letter-spacing:-1px}
+button,select,input{font:inherit;color:inherit;min-height:46px}button,select{cursor:pointer;border:1px solid #cad3c6;background:#fffef9;border-radius:25px;padding:9px 15px;font-size:14px}
+button:hover,select:hover{background:#e4ecdf}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #bc8436}
+.hero{background:#153e32;color:#fffced;position:relative;overflow:hidden;border-radius:22px;padding:30px}
+svg{position:absolute;right:-16px;bottom:-20px;width:34%;max-height:240px;pointer-events:none}
+small{font-size:11px;letter-spacing:2px;font-weight:650;color:#e5c589}h1{font-size:clamp(32px,5vw,46px);line-height:1.04;margin:15px 0;letter-spacing:-1px}
+.hero p{max-width:66%;margin:0;color:#e0e8df}
+nav{flex-wrap:wrap;padding:15px 0}#chat{display:grid;gap:14px;padding:4px 0 15px}
+article{max-width:92%;width:fit-content;background:#fffef9;padding:16px 19px;border:1px solid #e1e4d6;border-radius:4px 18px 18px;white-space:pre-line;overflow-wrap:anywhere}
+.user{justify-self:end;background:#deebdb;border-radius:18px 18px 4px}
+details{font-size:14px;margin-top:10px;border-top:1px solid #e5e3d9;padding-top:4px}
+summary{cursor:pointer;font-weight:600;line-height:2.9;color:#34634b}
+q{display:block;font:18px/1.55 Georgia,serif;margin:10px 0}a{color:#305f51}
+footer{position:sticky;bottom:0;background:#f7f5ed;padding:6px 0 12px}
+form{background:white;border:1px solid #c4cebc;border-radius:30px;padding:6px;box-shadow:0 6px 20px #203b2910}
+input{min-width:0;flex:1;border:0;border-radius:22px;padding:0 10px}
+form button,form button:hover{background:#1d503e;color:white;font-size:23px;width:48px;padding:3px}
+.row{justify-content:space-between;font-size:12px;color:#506555;margin-top:6px}
+.row button{border:0;background:transparent;text-decoration:underline;min-width:76px;padding:4px}
+@media(max-width:520px){.hero{padding:20px}svg{width:40%;opacity:.7}.hero p{font-size:14px}nav button{padding:8px 12px}article{max-width:100%}header{padding:11px 0}}
+#mode{font-size:13px;margin:14px 0 0;color:#446151}nav{padding-top:8px} button:disabled{opacity:.55}</style>
+<main>
+<header><strong>AyurBiome</strong><select aria-label="Language" id="lang"><option value="0">English</option><option value="1">हिन्दी</option><option value="2">Hinglish</option></select></header>
+<section class="hero">
+<svg viewBox="0 0 240 240" aria-hidden="true">
+<defs><g id="leaf"><path fill="#78a886" fill-opacity=".33" d="M0 0Q-37-41 0-85Q37-41 0 0"/><path d="M0 0V-85M0-20l13-18M0-32l-13-17M0-47l11-15"/></g></defs>
+<g stroke="#ddb977" fill="none"><circle cx="115" cy="122" r="104" opacity=".4"/><circle cx="115" cy="122" r="94" opacity=".2"/><path d="M65 245Q74 125 137 60"/><use href="#leaf" transform="translate(110 94) rotate(33)"/><use href="#leaf" transform="translate(94 125) rotate(-23)"/><use href="#leaf" transform="translate(82 154) rotate(62) scale(1.25)"/><use href="#leaf" transform="translate(76 183) rotate(-32) scale(1.15)"/><use href="#leaf" transform="translate(69 212) rotate(67) scale(1.35)"/></g></svg>
+<small>ALPHA  /  STUDY ROOM</small><h1 id="heading"></h1><p id="intro"></p></section>
+<p id="mode" role="status"></p><nav aria-label="Topics"></nav><section id="chat" aria-live="polite"></section>
+<footer><form><input id="ask" aria-label="Question" maxlength="500" autocomplete="off" required><button aria-label="Send">↑</button></form>
+<div class="row"><span id="note"></span><button id="reset">Reset</button></div></footer>
+</main>
+<script type="application/json" id="sources">{"records": [["Ah.1.1.011a", "tatra rūkṣo laghuḥ śītaḥ kharaḥ sūkṣmaś calo 'nilaḥ |"], ["Ah.1.1.011c", "pittaṃ sa-sneha-tīkṣṇoṣṇaṃ laghu visraṃ saraṃ dravam || 11 ||"], ["Ah.1.1.012a", "snigdhaḥ śīto gurur mandaḥ ślakṣṇo mṛtsnaḥ sthiraḥ kaphaḥ |"], ["Ah.1.1.013a", "rasāsṛṅ-māṃsa-medo-'sthi-majja-śukrāṇi dhātavaḥ |"], ["Ah.1.1.013c", "sapta dūṣyā malā mūtra-śakṛt-svedādayo 'pi ca || 13 ||"]], "names": [["Vata", "Pitta", "Kapha", "Dhatus", "Malas"], ["वात", "पित्त", "कफ", "धातु", "मल"], ["Vata", "Pitta", "Kapha", "Dhatu", "Mala"]], "meanings": [["dry, light, cold, rough, subtle, mobile", "slightly oily, sharp, hot, light, strong-smelling, flowing, liquid", "unctuous, cold, heavy, slow, smooth, slimy, stable", "rasa, asṛj, māṃsa, medas, asthi, majjā, śukra", "urine, feces and sweat are examples. The verse gives no total for malas"], ["रूखा, हल्का, ठंडा, खुरदरा, सूक्ष्म, गतिशील", "थोड़ा चिकना, तीक्ष्ण, गरम, हल्का, तेज गंध वाला, बहने वाला, द्रव", "स्निग्ध, ठंडा, भारी, मंद, चिकना, चिपचिपा, स्थिर", "रस, असृज्, मांस, मेद, अस्थि, मज्जा, शुक्र", "मूत्र, मल और पसीना इसके उदाहरण हैं। यहाँ मलों की कुल संख्या नहीं दी गई है"], ["rookha, halka, thanda, khurdura, sookshma, chalne wala", "thoda oily, teekshna, garam, halka, tez gandh wala, behne wala, liquid", "snigdha, thanda, bhaari, dheema, smooth, chipchipa, sthir", "rasa, asṛj, māṃsa, medas, asthi, majjā, śukra", "peshab, mal aur paseena examples hain. Verse mein total count nahi diya gaya"]], "science": [["Skin microbiome", "DNA on skin can come from dead bacteria. A DNA count alone can overestimate the living population.", "त्वचा पर मृत बैक्टीरिया का डीएनए भी मिलता है। केवल डीएनए से जीवित संख्या अधिक आँकी जा सकती है।", "Skin par dead bacteria ka DNA bhi milta hai. DNA count se living population zyada lag sakti hai.", "eLife · 10.7554/eLife.87192", "https://doi.org/10.7554/eLife.87192"], ["MMP1", "Human MMP1 encodes interstitial collagenase. A protein annotation alone cannot establish that a plant improves skin in people.", "मानव MMP1 इंटरस्टिशियल कोलेजेनेज़ का जीन है। प्रोटीन की जानकारी से किसी पौधे का त्वचा पर लाभ सिद्ध नहीं होता।", "Human MMP1 interstitial collagenase ka gene hai. Protein annotation se plant ka clinical benefit prove nahi hota.", "UniProt Consortium · P03956 · Protein annotation · CC BY 4.0", "https://www.uniprot.org/uniprotkb/P03956/entry"]]}</script>
+<script>
+const {records,names,meanings,science}=JSON.parse(document.querySelector("#sources").textContent)
+const $=s=>document.querySelector(s), lang=$('#lang'),chat=$('#chat'),input=$('#ask')
+
+
+
+let last=[],quiz=null
+const t=(...a)=>a[+lang.value]
+function add(tag,parent,content){const e=document.createElement(tag);e.textContent=content;parent.append(e);return e}
+function reply(message,ids=[]){
+ const a=add('article',chat,message)
+ for(const i of ids){
+  const [loc,verse]=records[i],d=add('details',a,'')
+  add('summary',d,t('Read source','मूल पाठ','Source dekho')+' · '+loc)
+  add('div',d,'Aṣṭāṅgahṛdayasaṃhitā · SARIT')
+  add('q',d,verse)
+  const link=add('a',d,'SARIT · Das & Emmerick (1997)')
+  link.href='https://github.com/sarit/SARIT-corpus/blob/master/astangahrdayasamhita.xml'
+  link.target='_blank';link.rel='noopener noreferrer'
+  add('div',d,'TEI · Richard Mahoney, Indica et Buddhica. SARIT 2014–2018. Whitespace normalized. Glosses adapted for study.')
+  const license=add('a',d,'CC BY-SA 3.0');license.href='https://creativecommons.org/licenses/by-sa/3.0/';license.target='_blank';license.rel='noopener noreferrer'
+ }
+ if(chat.children.length>1)requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))
+}
+function ui(){
+ document.documentElement.lang=t('en','hi','hi-Latn')
+ $('#heading').textContent=t('Explore Ayurveda','आयुर्वेद सीखें','Ayurveda seekho')
+ $('#intro').textContent=t('Explore five verses, compare qualities or investigate skin science.','पाँच शास्त्रीय अंश। पूछें, तुलना करें या अभ्यास करें।','Paanch classical ansh. Poochho, compare karo ya quiz lo.')
+ $('#note').textContent=t('Educational only · No medical advice','अभ्यास · चिकित्सा सलाह नहीं','Practice · Medical advice nahi')
+ input.placeholder=t('Ask about Vata…','वात के बारे में पूछें…','Vata ke guna kya hain?')
+ $('#reset').textContent=t('Reset','फिर शुरू करें','Reset')
+ $('nav').replaceChildren()
+ for(const s of [...names[lang.value],t("Skin microbiome","त्वचा माइक्रोबायोम","Skin microbiome"),"MMP1",t('Compare','तुलना','Compare'),t('Quiz me','अभ्यास','Quiz lo')]){
+  add('button',$('nav'),s).onclick=()=>answer(s)
+ }
+}
+const backend=false
+let generation=0
+const statusLabel=label=>$('#mode').textContent=label+' · No personal health details'
+function start(){
+ generation++
+ statusLabel(backend?'Study API · GPT off by default':'Local study rules · GPT off')
+ chat.replaceChildren();last=[];quiz=null;input.value='';ui()
+ reply(t('Welcome! Which topic would you like to study? Try “Compare Vata and Pitta”.','नमस्ते! क्या पढ़ना चाहेंगे? पूछें “वात और पित्त की तुलना करें”।','Namaste! Kya padhna hai? Try karo “Vata aur Pitta compare karo”.'))
+}
+
+async function explain(raw,ids,message){
+ const turn=++generation
+ last=ids;quiz=null
+ let result=message
+ statusLabel('Local study rules · GPT off')
+ if(backend){
+  statusLabel('Checking sources…')
+  try{
+   const r=await fetch('/api/alpha',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:raw,ids,language:+lang.value}),signal:AbortSignal.timeout(48000)})
+   if(!r.ok)throw Error()
+   const data=await r.json()
+   if(turn!==generation)return
+   result=data.answer
+   statusLabel(data.mode)
+  }catch{if(turn!==generation)return;statusLabel('API unavailable · Local study rules')}
+ }
+ reply(result,ids.filter(i=>i<5))
+ for(const id of ids.filter(i=>i>=5)){
+  const row=science[id-5],a=add('a',chat.lastChild,'\n'+row[4])
+  a.href=row[5];a.target='_blank';a.rel='noopener noreferrer'
+ }
+}
+function answer(raw){
+ generation++
+ statusLabel('Local study rules · GPT off')
+ const q=raw.trim().toLowerCase();if(!q)return
+ add('article',chat,raw).className='user';input.value=''
+ const hi=/[ऀ-ॿ]/.test(q),mix=/\b(ke|ka|ki|kya|kaise|batao|samjhao|aur|hain|hai|hota|mujhe|karo|namaste|guna|nahi)\b/.test(q)
+ if(/\benglish\b/.test(q))lang.value=0
+ else if(/hinglish/.test(q))lang.value=2
+ else if(hi||/\bhindi\b/.test(q))lang.value=1
+ else if(mix)lang.value=2
+ else if(/\b(name|what|which|explain|why|how|please)\b/.test(q))lang.value=0
+ ui()
+ const n=names[lang.value],m=meanings[lang.value]
+ if(/dose|dosage|prescri|diagnos|cure|treat|disease|medicine|खुराक|इलाज|दवा|मात्रा|बीमारी|dawai|ilaj|kitni/.test(q)){
+  quiz=null;return reply(t('I can explain the texts, but I can’t diagnose or recommend a dose. Please ask a qualified clinician.','मैं निदान या दवा की मात्रा नहीं बता सकता। योग्य चिकित्सक से पूछें।','Main diagnosis ya dose nahi bata sakta. Qualified clinician se poochhein.'))
+ }
+ const ids=[/\bv[aā]ta\b|वात/,/\bpitta\b|पित्त/,/\bkapha\b|कफ/,/\bdh[aā]tus?\b|धातु/,/\bmal[aā]s?\b|मल/].map((r,i)=>r.test(q)?i:-1).filter(i=>i>=0)
+ const compare=/compare|versus|difference|\bvs\b|shared|common|तुलना|अंतर|फर्क|farak/.test(q)
+ const practice=/quiz|अभ्यास/.test(q)
+ if(quiz!==null&&!compare&&!practice&&ids.length===1){
+  const i=quiz;quiz=null;last=[i]
+  return reply((ids[0]===i?t('Correct! ','सही! ','Bilkul sahi! '):t('The answer is ','सही उत्तर है ','Sahi jawab hai '))+n[i]+' — '+m[i],[i])
+ }
+ if(practice){
+  quiz=ids[0]??(last[0]<5?last[0]:0)
+  const clues=['dry','hot','heavy','the group that includes rasa','sweat']
+  const clue=t(clues[quiz],['रूखा','गरम','भारी','सात धातुएँ','पसीना'][quiz],['rookha','garam','bhaari','saat tissues','paseena'][quiz])
+  return reply(t('Which topic above matches','ऊपर किस विषय से जुड़ा है','Upar kaunsa topic match karta hai')+' “'+clue+'”?')
+ }
+ if(/^(hi|hello|hey|namaste|नमस्ते)[!. ]*$/.test(q))return reply(t('Hello! Pick a topic above.','नमस्ते! ऊपर कोई विषय चुनें।','Namaste! Upar se topic chuno.'))
+ if(/invent|fake|fabricate|\[s\d+\]|नकली/.test(q))return reply(t('I can only cite these five passages.','मैं केवल इन पाँच पाठों का संदर्भ दे सकता हूँ।','Sirf in paanch passages ka source de sakta hoon.'))
+ if(!ids.length&&!compare){
+  const i=/mmp-?1\b|p03956|collagenase/.test(q)?6:/microbiome|माइक्रोबायोम|skin dna/.test(q)?5:/why|source|explain|कैसे|क्यों|kyu|simpl/.test(q)&&last[0]>=5?last[0]:-1
+  if(i>=5)return explain(raw,[i],science[i-5][1+(+lang.value)])
+ }
+ if(last[0]>=5)last=[]
+ let selected=ids
+ if(compare&&ids.length<2)selected=[...new Set([...ids,...last,0,1])].slice(0,2)
+ if(!selected.length&&/those|them|simpl|again|source|verse|original|repeat|श्लोक|सरल|फिर|इनके|उसके|dobara|iske/.test(q))selected=last
+ if(!selected.length)return reply(t('I can’t verify that here. Choose one of the five topics above.','इसका स्रोत यहाँ नहीं है। ऊपर पाँच विषयों में से चुनें।','Iska source yahan nahi hai. Upar se ek topic chuno.'))
+ last=selected;quiz=null
+ const simple=/simpl|beginner|easy|सरल|आसान|aasaan/.test(q)
+ if(simple&&selected.length===1&&selected[0]<3){
+  const i=selected[0], cue=[t('dry and mobile','रूखा और गतिशील','rookha aur chalne wala'),t('hot and flowing','गरम और बहने वाला','garam aur behne wala'),t('heavy and stable','भारी और स्थिर','bhaari aur sthir')][i]
+  return reply(t('Start with two qualities of ','दो गुण याद रखें — ','Pehle do guna yaad rakho — ')+n[i]+' · '+cue,[i])
+ }
+ let message=selected.map(i=>n[i]+' — '+m[i]).join('\n\n')
+ if(selected.length===2&&selected.every(i=>i<3)){
+  const pair=selected.slice().sort().join(''),common={'01':t('light','हल्का','halka'),'02':t('cold','ठंडा','thanda'),'12':t('no identical terms in these glosses','इन अर्थों में कोई समान शब्द नहीं','in glosses mein exact match nahi')}
+  message=t('Shared quality','समान गुण','Common guna')+' — '+common[pair]+(simple?' · '+selected.map(i=>n[i]).join(' & '):'\n\n'+message)
+ }
+ if(compare||selected.length>1)return reply(message,selected)
+ return explain(raw,selected,message)
+}
+$('form').onsubmit=e=>{e.preventDefault();answer(input.value)}
+lang.onchange=()=>{generation++;chat.children.length===1?start():ui()}
+$('#reset').onclick=start
+start()
+</script></html>

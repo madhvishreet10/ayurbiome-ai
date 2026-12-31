@@ -1,0 +1,134 @@
+"""Isolated WSGI Alpha. Only the curated public exhibit and study endpoint."""
+
+import json, os, time, hmac, re, threading
+from pathlib import Path
+from collections import deque
+from conversation import build_prompt, checked_answer
+from openai_provider import generate
+
+PAGE = (Path(__file__).resolve().parents[2] / "alpha/index.html").read_text()
+DATA = json.loads(PAGE.split('id="sources">')[1].split("</script>")[0])
+WINDOW = deque()
+LOCK = threading.Lock()
+
+
+def study(payload, auth):
+    q, ids, lang = (payload[k] for k in ("question", "ids", "language"))
+    if not (
+        isinstance(q, str)
+        and 0 < len(q.strip()) <= 500
+        and type(lang) == int
+        and lang in range(3)
+        and isinstance(ids, list)
+        and 1 <= len(ids) <= 5
+        and all(type(i) == int and 0 <= i < 7 for i in ids)
+        and len(set(ids)) == len(ids)
+    ):
+        raise ValueError
+    rows = []
+    facts = []
+    for i in ids:
+        if i < 5:
+            locator, original = DATA["records"][i]
+            source = "Aṣṭāṅgahṛdayasaṃhitā · SARIT"
+            kind = "CLASSICAL_TEXT"
+            fact = DATA["names"][lang][i] + " — " + DATA["meanings"][lang][i]
+        else:
+            row = DATA["science"][i - 5]
+            locator = row[4]
+            source = row[0]
+            kind = "PROTEIN_ANNOTATION" if i == 6 else "OBSERVATIONAL_METHODS"
+            fact = row[1 + lang]
+            original = ""
+        facts.append(fact)
+        rows.append(
+            dict(
+                source_id=f"S{len(rows) + 1}",
+                source_type=kind,
+                source_name=source,
+                source_identifier=locator,
+                original_passage=original,
+                study_note=fact,
+            )
+        )
+    fallback = dict(
+        answer="\n\n".join(facts), mode="Study API · Verified notes · GPT off"
+    )
+    token = os.getenv("ALPHA_GATEWAY_TOKEN", "")
+    if not (
+        os.getenv("ALPHA_GPT") == "enabled"
+        and len(token) >= 32
+        and token.isascii()
+        and hmac.compare_digest(auth.encode(), ("Bearer " + token).encode())
+        and not os.getenv("AI_USAGE_DATABASE_URL")
+        and os.getenv("AI_USAGE_SQLITE")
+    ):
+        return fallback
+    if re.search("dose|prescri|diagnos|treat|cure|खुराक|दवा|इलाज|ilaj|dawai", q, re.I):
+        return fallback
+    try:
+        prompt = build_prompt(q, {"source_catalog": rows})
+        answer = generate(
+            prompt,
+            instructions="Explain only the supplied notes. No clinical advice. Respond in "
+            + ["English", "Hindi", "Hinglish"][lang],
+        )
+        if set(re.findall(r"\[(S\d+)\]", answer)) == {
+            r["source_id"] for r in rows
+        } and checked_answer(answer, rows, q):
+            return dict(answer=answer, mode="Live GPT · Check claims against sources")
+    except Exception:
+        pass
+    return dict(fallback, mode="GPT unavailable · Verified notes")
+
+
+def application(env, start):
+    def send(status, body=b"", mime="application/json"):
+        start(
+            status,
+            [
+                ("Content-Type", mime),
+                ("Cache-Control", "no-store"),
+                ("X-Frame-Options", "DENY"),
+                ("X-Content-Type-Options", "nosniff"),
+                ("Referrer-Policy", "no-referrer"),
+            ],
+        )
+        return [body]
+
+    route = env["REQUEST_METHOD"], env["PATH_INFO"]
+    if route == ("GET", "/"):
+        return send(
+            "200 OK",
+            PAGE.replace("const backend=false", "const backend=true").encode(),
+            "text/html; charset=utf-8",
+        )
+    if route != ("POST", "/api/alpha"):
+        return send("404 Not Found")
+    if (
+        env.get("CONTENT_TYPE") != "application/json"
+        or env.get("HTTP_SEC_FETCH_SITE", "same-origin") != "same-origin"
+    ):
+        return send("403 Forbidden")
+    with LOCK:
+        now = time.monotonic()
+        while WINDOW and WINDOW[0] <= now - 60:
+            WINDOW.popleft()
+        if len(WINDOW) >= 60:
+            return send("429 Too Many Requests")
+        WINDOW.append(now)
+    try:
+        size = int(env.get("CONTENT_LENGTH", ""))
+        if not 0 < size <= 4096:
+            raise ValueError
+        data = json.loads(env["wsgi.input"].read(size))
+        result = study(data, env.get("HTTP_AUTHORIZATION", ""))
+    except (KeyError, TypeError, ValueError, RecursionError):
+        return send("400 Bad Request")
+    return send("200 OK", json.dumps(result).encode())
+
+
+if __name__ == "__main__":
+    from wsgiref.simple_server import make_server
+
+    make_server("127.0.0.1", 3091, application).serve_forever()
