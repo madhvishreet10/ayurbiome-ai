@@ -90,7 +90,7 @@ function start(){
 async function explain(raw,ids,message){
  const turn=++generation
  last=ids;quiz=null
- let result=message
+ let result=message, librarySources=[]
  statusLabel('Local study rules · GPT off')
  if(backend){
   statusLabel('Checking sources…')
@@ -100,10 +100,20 @@ async function explain(raw,ids,message){
    const data=await r.json()
    if(turn!==generation)return
    result=data.answer
+   librarySources=Array.isArray(data.sources)?data.sources:[]
    statusLabel(data.mode)
   }catch{if(turn!==generation)return;statusLabel('API unavailable · Local study rules')}
  }
  reply(result,ids.filter(i=>i<5))
+ for(const source of librarySources){
+  const d=add('details',chat.lastChild,'')
+  add('summary',d,source.source_id+' · '+source.source_name+' · '+source.source_identifier)
+  add('q',d,source.original_passage)
+  add('div',d,source.attribution+' · '+source.licence)
+  for(const [label,url] of [['Source',source.citation_or_url],['Licence',source.licence_url]]){
+   try{const u=new URL(url);if(u.protocol!=='https:')continue;const a=add('a',d,label+' ');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer'}catch{}
+  }
+ }
  for(const id of ids.filter(i=>i>=5)){
   const row=science[id-5],a=add('a',chat.lastChild,'\n'+row[4])
   a.href=row[5];a.target='_blank';a.rel='noopener noreferrer'
@@ -148,6 +158,7 @@ function answer(raw){
  let selected=ids
  if(compare&&ids.length<2)selected=[...new Set([...ids,...last,0,1])].slice(0,2)
  if(!selected.length&&/those|them|simpl|again|source|verse|original|repeat|श्लोक|सरल|फिर|इनके|उसके|dobara|iske/.test(q))selected=last
+ if(!selected.length&&backend)return explain(raw,[],t('No verified passage available.','सत्यापित पाठ उपलब्ध नहीं है।','Verified passage available nahi hai.'))
  if(!selected.length)return reply(t('I can’t verify that here. Choose one of the five topics above.','इसका स्रोत यहाँ नहीं है। ऊपर पाँच विषयों में से चुनें।','Iska source yahan nahi hai. Upar se ek topic chuno.'))
  last=selected;quiz=null
  const simple=/simpl|beginner|easy|सरल|आसान|aasaan/.test(q)
