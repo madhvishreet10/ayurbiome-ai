@@ -36,3 +36,25 @@ class Diagnostics(unittest.TestCase):
             os.environ["AI_USAGE_SQLITE"] = "/private"
             self.assertEqual(budget.check_alpha()["reason"], "conflicting_ledger")
             db.assert_not_called()
+
+    def test_redacted_connection_failures(self):
+        url = "postgresql://role:private@host:5432/ayurbiome_alpha_usage"
+        with patch.dict(
+            os.environ, {"RENDER": "true", "ALPHA_USAGE_DATABASE_URL": url}, clear=True
+        ):
+            for error, reason in [
+                ("Tenant or user not found", "pooler_routing"),
+                ("password authentication failed", "authentication"),
+                ("timeout expired", "timeout"),
+                ("certificate verify failed", "tls"),
+                ("getaddrinfo", "dns"),
+                ("unknown error", "unclassified"),
+            ]:
+                with patch.object(
+                    budget, "ledger", side_effect=RuntimeError(error + " " + url)
+                ):
+                    self.assertEqual(
+                        budget.check_alpha(),
+                        dict(verified=False, stage="connection", reason=reason),
+                    )
+                    self.assertFalse(budget.verified())

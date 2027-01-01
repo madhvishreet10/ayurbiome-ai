@@ -262,7 +262,96 @@ def check_alpha():
             stage = str(exc)
         elif getattr(exc, "sqlstate", None) == "42501":
             stage = "permissions"
+        if stage == "connection":
+            return dict(verified=False, stage=stage, reason=_connection_reason(exc))
         return dict(verified=False, stage=stage)
+
+
+def _connection_reason(exc):
+    """Return allowlisted codes only. libpq startup failures may lack SQLSTATE."""
+    state = getattr(exc, "sqlstate", None)
+    codes = {
+        "28P01": "authentication",
+        "28000": "login_policy",
+        "3D000": "database_unavailable",
+        "53300": "pool_full",
+        "57014": "statement_timeout",
+        "42P01": "ledger_missing",
+        "42703": "ledger_schema",
+        "57P03": "server_unavailable",
+    }
+    if state in codes:
+        return codes[state]
+    if isinstance(exc, ImportError):
+        return "driver_missing"
+    message = str(exc).lower()
+    for code, terms in [
+        (
+            "pooler_routing",
+            ("tenant or user not found", "tenant not found", "user not found"),
+        ),
+        (
+            "authentication",
+            (
+                "authentication failed",
+                "password authentication",
+                "no password supplied",
+                "wrong password",
+                "invalid password",
+                "sasl authentication",
+            ),
+        ),
+        (
+            "pool_full",
+            (
+                "max client connections",
+                "maxclients",
+                "too many connections",
+                "pool_size",
+            ),
+        ),
+        (
+            "dns",
+            (
+                "could not translate host",
+                "name resolution",
+                "name or service not known",
+                "getaddrinfo",
+            ),
+        ),
+        (
+            "tls",
+            (
+                "certificate verify failed",
+                "ssl error",
+                "ssl connection",
+                "tls handshake",
+            ),
+        ),
+        ("timeout", ("timeout expired", "timed out", "connection timeout")),
+        (
+            "network",
+            ("network is unreachable", "no route to host", "connection refused"),
+        ),
+        (
+            "pooler_unavailable",
+            (
+                "circuit breaker",
+                "unable to establish connection to upstream",
+                "dbhandler",
+            ),
+        ),
+        (
+            "url_encoding",
+            ("percent-encoded", "invalid uri", "invalid connection option"),
+        ),
+        ("disconnected", ("closed the connection", "connection reset")),
+    ]:
+        if any(term in message for term in terms):
+            return code
+    if "database" in message and "does not exist" in message:
+        return "database_unavailable"
+    return "unclassified"
 
 
 def available():

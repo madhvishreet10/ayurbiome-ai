@@ -212,7 +212,7 @@ $('checkLedger').onclick=async()=>{
   const response=await post('/api/ledger-check',{})
   if(!response.ok)throw Error()
   const data=await response.json()
-  out.textContent=data.verified?'Ledger write and readback verified. Budget ceiling remaining $'+(data.remaining_cents/100).toFixed(2)+' · at most '+data.maximum_attempts+' attempts.':'Ledger unavailable during '+data.stage+'. GPT remains off.'
+  out.textContent=data.verified?'Ledger write and readback verified. Budget ceiling remaining $'+(data.remaining_cents/100).toFixed(2)+' · at most '+data.maximum_attempts+' attempts.':'Ledger unavailable during '+data.stage+(data.reason?' ('+data.reason+')':'')+'. GPT remains off.'
   await refresh()
  }catch{out.textContent='Check failed. Sign in again or review Alpha service logs.'}
  finally{$('checkLedger').disabled=false}
