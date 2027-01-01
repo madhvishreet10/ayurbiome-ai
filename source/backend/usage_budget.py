@@ -127,25 +127,54 @@ def record_tokens(request_id, inputs, outputs):
         return
 
 
-def alpha_ledger_dsn():
+def _dsn_problem(dsn):
+    """Only static reason codes may leave this function."""
     from urllib.parse import urlsplit
+    import re
 
-    dsn = os.getenv("ALPHA_USAGE_DATABASE_URL", "")
-    if not dsn or dsn in (
-        os.getenv("DATABASE_URL"),
-        os.getenv("AI_USAGE_DATABASE_URL"),
-    ):
-        return None
-    url = urlsplit(dsn)
+    if not dsn:
+        return "missing_alpha_url"
+    if dsn in (os.getenv("DATABASE_URL"), os.getenv("AI_USAGE_DATABASE_URL")):
+        return "shared_database_url"
     if (
-        url.scheme not in ("postgres", "postgresql")
-        or not url.hostname
-        or url.path != "/ayurbiome_alpha_usage"
-        or url.query not in ("", "sslmode=require", "sslmode=verify-full")
-        or url.fragment
+        any(c.isspace() for c in dsn)
+        or dsn.startswith(("'", '"'))
+        or dsn.endswith(("'", '"'))
     ):
+        return "whitespace_or_quotes"
+    if not dsn.lower().startswith(("postgresql://", "postgres://")):
+        return "url_prefix"
+    authority = dsn.split("://", 1)[1]
+    if "@" in authority:
+        credentials = authority.rsplit("@", 1)[0]
+        if any(c in credentials for c in "/?#@[]") or re.search(
+            r"%(?![0-9a-fA-F]{2})", credentials
+        ):
+            return "credential_encoding"
+    try:
+        url = urlsplit(dsn)
+        if not url.hostname or url.port == 0:
+            return "host_or_port"
+    except ValueError:
+        return "host_or_port"
+    if "#" in dsn:
+        return "url_fragment"
+    if url.path != "/ayurbiome_alpha_usage":
+        return "database_path"
+    if url.query not in ("", "sslmode=require", "sslmode=verify-full"):
+        return "ssl_parameters"
+    return None
+
+
+def alpha_ledger_dsn():
+    dsn = os.getenv("ALPHA_USAGE_DATABASE_URL", "")
+    if _dsn_problem(dsn):
         return None
-    return dsn if url.query else dsn + "?sslmode=require"
+    return (
+        dsn
+        if "?" in dsn and not dsn.endswith("?")
+        else dsn.removesuffix("?") + "?sslmode=require"
+    )
 
 
 # Integer US cents. Previous calls remain reserved regardless of telemetry.
@@ -188,7 +217,13 @@ def check_alpha():
             or os.getenv("AI_USAGE_SQLITE")
             or os.getenv("AI_USAGE_DATABASE_URL")
         ):
-            raise BudgetBlocked(stage)
+            if not os.getenv("RENDER"):
+                reason = "outside_render"
+            elif os.getenv("AI_USAGE_SQLITE") or os.getenv("AI_USAGE_DATABASE_URL"):
+                reason = "conflicting_ledger"
+            else:
+                reason = _dsn_problem(os.getenv("ALPHA_USAGE_DATABASE_URL", ""))
+            return dict(verified=False, stage=stage, reason=reason or "invalid_url")
         stage = "connection"
         nonce = uuid4().int % 100000000
         with ledger(bootstrap=True) as sql:
