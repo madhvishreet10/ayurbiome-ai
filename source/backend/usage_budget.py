@@ -53,13 +53,26 @@ def ledger(*, bootstrap=False, on_connected=None):
             else:
                 db.execute("BEGIN IMMEDIATE")
             hosted = bool(os.getenv("RENDER"))
-            if not hosted or (
-                bootstrap
-                and not db.execute(
-                    "SELECT to_regclass('public.ayurbiome_ai_usage')"
-                ).fetchone()[0]
-            ):
-                table = "public.ayurbiome_ai_usage" if hosted else "ayurbiome_ai_usage"
+            table = "ayurbiome_ai_usage"
+            if hosted:
+                # Under the advisory lock, never fork or shadow an existing budget.
+                locations = db.execute("""
+                    SELECT n.nspname FROM pg_class c JOIN pg_namespace n
+                    ON n.oid=c.relnamespace WHERE c.relname='ayurbiome_ai_usage'
+                """).fetchall()
+                if not locations and bootstrap:
+                    # No IF NOT EXISTS: an empty existing schema requires review.
+                    db.execute("CREATE SCHEMA alpha_budget")
+                    db.execute("REVOKE ALL ON SCHEMA alpha_budget FROM PUBLIC")
+                    locations = [("alpha_budget",)]
+                if locations == [("alpha_budget",)]:
+                    db.execute("SET LOCAL search_path=pg_catalog,alpha_budget,pg_temp")
+                    table = "alpha_budget.ayurbiome_ai_usage"
+                elif locations != [("public",)]:
+                    raise BudgetBlocked("permissions")
+            if not hosted or (bootstrap and not db.execute(
+                "SELECT to_regclass(%s)", (table,)
+            ).fetchone()[0]):
                 db.execute(f"""CREATE TABLE IF NOT EXISTS {table}(
                 request_id TEXT PRIMARY KEY, day_utc TEXT NOT NULL, provider TEXT NOT NULL,
                 prompt_bytes INTEGER NOT NULL, input_tokens INTEGER, output_tokens INTEGER)""")
@@ -68,7 +81,7 @@ def ledger(*, bootstrap=False, on_connected=None):
                     AND has_table_privilege(oid,'SELECT') AND has_table_privilege(oid,'INSERT')
                     AND has_column_privilege(oid,'input_tokens','UPDATE')
                     AND has_column_privilege(oid,'output_tokens','UPDATE')
-                    FROM pg_class WHERE oid='public.ayurbiome_ai_usage'::regclass""").fetchone()
+                    FROM pg_class WHERE oid=%s::regclass""", (table,)).fetchone()
                 if secure != (True,):
                     raise BudgetBlocked("permissions")
             yield lambda sql, args=(): db.execute(
