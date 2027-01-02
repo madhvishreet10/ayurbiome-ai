@@ -48,6 +48,15 @@ def exercise(folder):
         role = "ayurbiome_alpha_user"
         with psycopg.connect(base, autocommit=True) as dbadmin:
             dbadmin.execute("CREATE ROLE ayurbiome_alpha_user LOGIN")
+            with patch.object(budget, "alpha_ledger_dsn", return_value=base + " user=" + role):
+                dbadmin.execute("GRANT CREATE ON DATABASE ayurbiome_alpha_usage TO ayurbiome_alpha_user")
+                assert budget.check_alpha()["remaining_cents"] == 10
+                dbadmin.execute("REVOKE CREATE ON DATABASE ayurbiome_alpha_usage FROM ayurbiome_alpha_user")
+                assert budget.check_alpha()["maximum_attempts"] == 5
+                dbadmin.execute("CREATE TABLE public.ayurbiome_ai_usage (id integer)")
+                assert not budget.check_alpha()["verified"]
+                dbadmin.execute("DROP TABLE public.ayurbiome_ai_usage")
+                dbadmin.execute("DROP SCHEMA alpha_budget CASCADE")
             dbadmin.execute("""CREATE TABLE public.ayurbiome_ai_usage(
                 request_id text PRIMARY KEY, day_utc text NOT NULL,provider text NOT NULL,
                 prompt_bytes integer NOT NULL,input_tokens integer,output_tokens integer)""")

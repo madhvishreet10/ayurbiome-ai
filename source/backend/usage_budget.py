@@ -53,13 +53,26 @@ def ledger(*, bootstrap=False, on_connected=None):
             else:
                 db.execute("BEGIN IMMEDIATE")
             hosted = bool(os.getenv("RENDER"))
-            if not hosted or (
-                bootstrap
-                and not db.execute(
-                    "SELECT to_regclass('public.ayurbiome_ai_usage')"
-                ).fetchone()[0]
-            ):
-                table = "public.ayurbiome_ai_usage" if hosted else "ayurbiome_ai_usage"
+            table = "ayurbiome_ai_usage"
+            if hosted:
+                # Under the advisory lock, never fork or shadow an existing budget.
+                locations = db.execute("""
+                    SELECT n.nspname FROM pg_class c JOIN pg_namespace n
+                    ON n.oid=c.relnamespace WHERE c.relname='ayurbiome_ai_usage'
+                """).fetchall()
+                if not locations and bootstrap:
+                    # No IF NOT EXISTS: an empty existing schema requires review.
+                    db.execute("CREATE SCHEMA alpha_budget")
+                    db.execute("REVOKE ALL ON SCHEMA alpha_budget FROM PUBLIC")
+                    locations = [("alpha_budget",)]
+                if locations == [("alpha_budget",)]:
+                    db.execute("SET LOCAL search_path=pg_catalog,alpha_budget,pg_temp")
+                    table = "alpha_budget.ayurbiome_ai_usage"
+                elif locations != [("public",)]:
+                    raise BudgetBlocked("permissions")
+            if not hosted or (bootstrap and not db.execute(
+                "SELECT to_regclass(%s)", (table,)
+            ).fetchone()[0]):
                 db.execute(f"""CREATE TABLE IF NOT EXISTS {table}(
                 request_id TEXT PRIMARY KEY, day_utc TEXT NOT NULL, provider TEXT NOT NULL,
                 prompt_bytes INTEGER NOT NULL, input_tokens INTEGER, output_tokens INTEGER)""")
@@ -68,7 +81,7 @@ def ledger(*, bootstrap=False, on_connected=None):
                     AND has_table_privilege(oid,'SELECT') AND has_table_privilege(oid,'INSERT')
                     AND has_column_privilege(oid,'input_tokens','UPDATE')
                     AND has_column_privilege(oid,'output_tokens','UPDATE')
-                    FROM pg_class WHERE oid='public.ayurbiome_ai_usage'::regclass""").fetchone()
+                    FROM pg_class WHERE oid=%s::regclass""", (table,)).fetchone()
                 if secure != (True,):
                     raise BudgetBlocked("permissions")
             yield lambda sql, args=(): db.execute(
@@ -270,7 +283,10 @@ def check_alpha():
         elif getattr(exc, "sqlstate", None) == "42501":
             stage = "permissions"
         if stage in ("connection", "setup", "readback", "write") and not isinstance(exc, BudgetBlocked):
-            return dict(verified=False, stage=stage, reason=_connection_reason(exc))
+            result = dict(verified=False, stage=stage, reason=_connection_reason(exc))
+            if stage == "connection" and result["reason"] == "unclassified":
+                _log_connection_shape(dsn, exc)
+            return result
         return dict(verified=False, stage=stage)
 
 
@@ -300,6 +316,15 @@ def _connection_reason(exc):
         return "driver_missing"
     message = str(exc).lower()
     for code, terms in [
+        ("pooler_secret", ("invalid secret", "invalidsecret")),
+        ("pooler_credentials", ("invalid credentials", "invalidcredentials")),
+        ("pooler_login_format", ("invalid format for user", "invalid username", "invalid user name")),
+        ("pooler_project", ("invalid project", "invalid tenant")),
+        ("pooler_database", ("invalid database", "invalid db_name")),
+        ("pooler_response", ("invalid response", "invalid message")),
+        ("pooler_parameters", ("invalid startup", "invalid parameter")),
+
+
         (
             "pooler_routing",
             ("tenant or user not found", "tenant not found", "user not found"),
@@ -389,3 +414,51 @@ def available():
             )
     except Exception:
         return False
+
+
+def _log_connection_shape(dsn, exc):
+    # Internal diagnostics only. Never emit input strings, identifiers or driver text.
+    from urllib.parse import urlsplit, unquote
+    import json
+
+    url = urlsplit(dsn)
+    host = url.hostname or ""
+    role = unquote(url.username or "")
+    expected = "ayurbiome_alpha_user"
+    msg = str(exc).lower()
+    flags = [
+        word for word in (
+            "secret", "credentials", "format", "user", "db_name", "project",
+            "parameter", "startup", "token", "reference", "key", "name", "type",
+            "ip address", "disabled", "version", "method", "message", "value",
+            "fatal", "error", "failed", "invalid", "password", "authentication",
+            "tenant", "pooler", "database", "role", "does not exist", "not found",
+            "connection", "ssl", "tls", "handshake", "unexpected", "eof", "timeout",
+            "upstream", "client", "server", "circuit", "closed", "denied", "blocked",
+            "not allowed", "not supported", "ipv6", "address", "resolve", "port",
+            "sasl", "scram", "signature", "encoding", "certificate", "exception",
+            "overloaded", "shutdown", "unavailable", "disconnect", "response",
+            "no such", "refused", "protocol", "proxy", "permission", "forbidden",
+        ) if word in msg
+    ]
+    print("Alpha connection diagnostics", json.dumps(dict(
+        pooler=host.endswith(".pooler.supabase.com"),
+        direct=host.startswith("db.") and host.endswith(".supabase.co"),
+        port=url.port if url.port in (5432, 6543) else None,
+        login="dedicated" if role == expected else (
+            "qualified" if role.startswith(expected + ".") else "other"
+        ),
+        password_present=bool(url.password),
+        standard_project_suffix=bool(__import__("re").fullmatch(
+            r"[a-z0-9]{20}", role.partition(".")[2]
+        )),
+        password_bracketed=unquote(url.password or "").startswith("["),
+        password_placeholder=unquote(url.password or "").lower() in (
+            "your-password", "your_password", "[your-password]", "password"
+        ),
+        error=next((name for name in (
+            "OperationalError", "ProgrammingError", "InterfaceError", "DatabaseError",
+            "ValueError", "TypeError", "UnicodeDecodeError", "OSError", "RuntimeError",
+        ) if type(exc).__name__ == name), "other"),
+        flags=flags,
+    )), flush=True)
