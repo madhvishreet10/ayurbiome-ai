@@ -44,6 +44,8 @@ class Diagnostics(unittest.TestCase):
         ):
             for error, reason in [
                 ("Tenant or user not found", "pooler_routing"),
+                ("FATAL: Invalid secret", "pooler_secret"),
+                ("FATAL: Invalid format for user or db_name", "pooler_login_format"),
                 ("password authentication failed", "authentication"),
                 ("timeout expired", "timeout"),
                 ("certificate verify failed", "tls"),

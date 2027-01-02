@@ -303,6 +303,15 @@ def _connection_reason(exc):
         return "driver_missing"
     message = str(exc).lower()
     for code, terms in [
+        ("pooler_secret", ("invalid secret", "invalidsecret")),
+        ("pooler_credentials", ("invalid credentials", "invalidcredentials")),
+        ("pooler_login_format", ("invalid format for user", "invalid username", "invalid user name")),
+        ("pooler_project", ("invalid project", "invalid tenant")),
+        ("pooler_database", ("invalid database", "invalid db_name")),
+        ("pooler_response", ("invalid response", "invalid message")),
+        ("pooler_parameters", ("invalid startup", "invalid parameter")),
+
+
         (
             "pooler_routing",
             ("tenant or user not found", "tenant not found", "user not found"),
@@ -406,6 +415,9 @@ def _log_connection_shape(dsn, exc):
     msg = str(exc).lower()
     flags = [
         word for word in (
+            "secret", "credentials", "format", "user", "db_name", "project",
+            "parameter", "startup", "token", "reference", "key", "name", "type",
+            "ip address", "disabled", "version", "method", "message", "value",
             "fatal", "error", "failed", "invalid", "password", "authentication",
             "tenant", "pooler", "database", "role", "does not exist", "not found",
             "connection", "ssl", "tls", "handshake", "unexpected", "eof", "timeout",
@@ -424,6 +436,13 @@ def _log_connection_shape(dsn, exc):
             "qualified" if role.startswith(expected + ".") else "other"
         ),
         password_present=bool(url.password),
+        standard_project_suffix=bool(__import__("re").fullmatch(
+            r"[a-z0-9]{20}", role.partition(".")[2]
+        )),
+        password_bracketed=unquote(url.password or "").startswith("["),
+        password_placeholder=unquote(url.password or "").lower() in (
+            "your-password", "your_password", "[your-password]", "password"
+        ),
         error=next((name for name in (
             "OperationalError", "ProgrammingError", "InterfaceError", "DatabaseError",
             "ValueError", "TypeError", "UnicodeDecodeError", "OSError", "RuntimeError",
