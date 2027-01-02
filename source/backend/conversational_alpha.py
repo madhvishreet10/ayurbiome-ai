@@ -10,6 +10,7 @@ from conversation import (
 from openai_provider import stream, generate
 import alpha_access
 import sanskrit_reader
+import quality_lessons
 
 PERSONALITY = """You are AyurBiome, a warm, intellectually curious Ayurveda and science learning assistant.
 Answer naturally in the user's language, including Roman Hinglish. Adapt depth to the question.
@@ -73,7 +74,7 @@ SWITCH = re.compile(
     r"(?<!\w)(hinglish|roman hindi|हिंग्लिश|english|अंग्रेज़ी|अंग्रेजी|hindi|हिंदी|हिन्दी)(?!\w)", re.I
 )
 FOLLOW = re.compile(
-    r"\b(two qualities|do gun|2 qualities|why|simpler|again|details?|example|quiz|sources?|citation|evidence|original|"
+    r"\b(two qualities|do gun|2 qualities|misaal|analogies|why|simpler|again|details?|example|quiz|sources?|citation|evidence|original|"
     r"verse|shloka?|both|shared|them|it|that|this|iska|iske|isko|dono|samjhao|"
     r"dobara|aasaan|asan|batao|aur batao|shorter|continue|more)\b|"
     r"दो गुण|सवाल पूछ|इसे|इसका|इसके|दोनों|क्यों|सरल|आसान|उदाहरण|स्रोत|श्लोक|संदर्भ|प्रमाण|अभ्यास|विस्तार|फिर से|समझाओ", re.I
@@ -91,7 +92,7 @@ def turn_hint(text):
         return LANGUAGES[2]
     hint = language_hint(text)
     if hint.startswith("the user's") and re.search(
-        r"\b(does|could|would|is there|control|evidence|shared|start)\b", text, re.I
+        r"\b(nature|constitution|does|could|would|is there|control|evidence|shared|start)\b", text, re.I
     ):
         return LANGUAGES[0]
     return hint
@@ -249,6 +250,7 @@ def safe_alternative(rows, lang, q, failed=True):
                 "In sources se biological link ya treatment ka fayda prove nahi hota.",
             ][lang]
         return result
+    result["answer"] = quality_lessons.lesson(q, rows[0], lang) or result["answer"]
     if (
         re.search(r"two qualities|दो गुण|do gun|2 qualities", q, re.I)
         and rows[0]["source_identifier"] in QUALITY_TOPICS
@@ -326,7 +328,9 @@ def events(request, authorized, exhibit, language_ok, *, streaming=True):
     quality = bool(rows) and all(r["source_identifier"] in QUALITY_TOPICS for r in rows)
     if quality:
         instructions += """
-For qualities, use ONLY the exact everyday wording of study_note. Do not add any Sanskrit terms, translations in parentheses, effects, body functions, personality, physiology, causes or analogies.
+Answer the specific question rather than reciting a list. Distinguish a dosha's qualities from personal prakriti.
+For a simple explanation, explain what the qualities mean, group related terms and illustrate the hardest distinction with a familiar example. For short follow-ups focus on what changed.
+Use only study_note for attributed facts and keep its meanings intact. Label memory aids as examples, never as quotations. Separate general context from cited statements. Do not infer someone's traits, body functions, medical effects or causes from a list of qualities. For unsupported questions explain the evidence gap directly. Never compose Sanskrit.
 Use the exact count requested. Light means not heavy, never fast. For comparison cite EACH side and BOTH for shared claims, e.g. [S1] [S2].
 If asked for a quiz, ask one short recall question in the same language with a citation and no answer or choices. Never generate a verse. The app supplies originals."""
     if any(

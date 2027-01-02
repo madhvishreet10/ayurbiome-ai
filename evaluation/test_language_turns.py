@@ -77,3 +77,16 @@ class LanguageTurns(unittest.TestCase):
                 result = ask(topic, question)
                 self.assertIn(f"{word} — {meaning}", result["answer"])
                 self.assertEqual(len(result["sources"]), 1)
+
+    def test_distinct_kapha_requests(self):
+        q = "कफ के गुण सरल भाषा में समझाओ"
+        r = ask(q)
+        self.assertFalse(r["generated"])
+        self.assertIn("काँच", r["answer"])
+        self.assertIn("Ah.1.1.012a", r["answer"])
+        self.assertEqual(r["answer"].count("- **"), 7)
+        self.assertIn("constitution", ask(q, "Kapha nature")["answer"])
+        self.assertIn("नहीं", ask("कफ के लक्षण")["answer"])
+        self.assertIn("smooth", ask("Kapha", "example please")["answer"])
+        self.assertNotIn("काँच", ask("कफ के दो गुण")["answer"])
+        self.assertIn("boond", ask("Kapha ke gun samjhao")["answer"])

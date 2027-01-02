@@ -175,7 +175,11 @@ async function ask(input){
  stop();article.remove()
  const answer={role:'assistant',content:result.answer,mode:result.mode,rows:result.sources}
  chat.turns=[...chat.turns,user,answer].slice(-40)
- message(answer);persist();bottom()
+ const reply=message(answer)
+ persist()
+ const scroller=$('scroll')
+ if(reply.offsetHeight>scroller.clientHeight)reply.scrollIntoView({block:'start'})
+ else bottom()
  if(result.generated!==enabled)refresh()
 }
 $('composer').onsubmit=e=>{e.preventDefault();if(busy){if(!active.turns.length)chats=chats.filter(c=>c!==active);openChat(active?.turns.length?active:null)}else ask($('question').value)}
