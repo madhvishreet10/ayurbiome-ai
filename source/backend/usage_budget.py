@@ -270,7 +270,10 @@ def check_alpha():
         elif getattr(exc, "sqlstate", None) == "42501":
             stage = "permissions"
         if stage in ("connection", "setup", "readback", "write") and not isinstance(exc, BudgetBlocked):
-            return dict(verified=False, stage=stage, reason=_connection_reason(exc))
+            result = dict(verified=False, stage=stage, reason=_connection_reason(exc))
+            if stage == "connection" and result["reason"] == "unclassified":
+                _log_connection_shape(dsn, exc)
+            return result
         return dict(verified=False, stage=stage)
 
 
@@ -389,3 +392,41 @@ def available():
             )
     except Exception:
         return False
+
+
+def _log_connection_shape(dsn, exc):
+    # Internal diagnostics only. Never emit input strings, identifiers or driver text.
+    from urllib.parse import urlsplit, unquote
+    import json
+
+    url = urlsplit(dsn)
+    host = url.hostname or ""
+    role = unquote(url.username or "")
+    expected = "ayurbiome_alpha_user"
+    msg = str(exc).lower()
+    flags = [
+        word for word in (
+            "fatal", "error", "failed", "invalid", "password", "authentication",
+            "tenant", "pooler", "database", "role", "does not exist", "not found",
+            "connection", "ssl", "tls", "handshake", "unexpected", "eof", "timeout",
+            "upstream", "client", "server", "circuit", "closed", "denied", "blocked",
+            "not allowed", "not supported", "ipv6", "address", "resolve", "port",
+            "sasl", "scram", "signature", "encoding", "certificate", "exception",
+            "overloaded", "shutdown", "unavailable", "disconnect", "response",
+            "no such", "refused", "protocol", "proxy", "permission", "forbidden",
+        ) if word in msg
+    ]
+    print("Alpha connection diagnostics", json.dumps(dict(
+        pooler=host.endswith(".pooler.supabase.com"),
+        direct=host.startswith("db.") and host.endswith(".supabase.co"),
+        port=url.port if url.port in (5432, 6543) else None,
+        login="dedicated" if role == expected else (
+            "qualified" if role.startswith(expected + ".") else "other"
+        ),
+        password_present=bool(url.password),
+        error=next((name for name in (
+            "OperationalError", "ProgrammingError", "InterfaceError", "DatabaseError",
+            "ValueError", "TypeError", "UnicodeDecodeError", "OSError", "RuntimeError",
+        ) if type(exc).__name__ == name), "other"),
+        flags=flags,
+    )), flush=True)

@@ -77,3 +77,12 @@ class Diagnostics(unittest.TestCase):
                 dict(verified=False, stage="setup", reason="read_only"),
             )
             self.assertFalse(budget.verified())
+
+    def test_connection_shape_omits_credentials(self):
+        url = "postgresql://ayurbiome_alpha_user.secretref:private@host.pooler.supabase.com:6543/ayurbiome_alpha_usage"
+        with patch("builtins.print") as output:
+            budget._log_connection_shape(url, RuntimeError("FATAL " + url))
+        logged = str(output.call_args)
+        for token in ("secretref", "private", "host.pooler", "ayurbiome_alpha_user"):
+            self.assertNotIn(token, logged)
+        self.assertIn("qualified", logged)
