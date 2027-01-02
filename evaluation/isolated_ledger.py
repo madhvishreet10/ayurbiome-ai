@@ -62,6 +62,12 @@ def exercise(folder):
                     verified=True, remaining_cents=10, maximum_attempts=5
                 )
 
+                from activation_check import exercise_session
+                exercise_session(dsn)
+                assert dbadmin.execute(
+                    "SELECT count(*) FROM ayurbiome_ai_usage WHERE input_tokens=42 AND output_tokens=2"
+                ).fetchone() == (1,)
+
                 def attempt(size):
                     try:
                         return budget.reserve("openai", size)
@@ -71,9 +77,9 @@ def exercise(folder):
                 assert not attempt(12001)
                 with ThreadPoolExecutor(max_workers=8) as pool:
                     successful = list(filter(None, pool.map(attempt, [4000] * 16)))
-                assert len(successful) == 5
+                assert len(successful) == 4
                 budget.record_tokens(successful[0], 100, 20)
-                print("16 concurrent requests, 5 reserved")
+                print("1 simulated request followed by 16 concurrent requests, 5 reserved in total")
         stop()
         start()
         with patch.object(budget, "alpha_ledger_dsn", return_value=dsn):
