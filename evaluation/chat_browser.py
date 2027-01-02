@@ -63,6 +63,9 @@ def run(browser, url, width, code):
     expect(page.locator(".evidence").first).to_contain_text("Classical text")
     expect(page.locator("#sources q").first).to_contain_text("rūkṣo")
     page.click("#panel .close")
+    send("मूल श्लोक दिखाओ")
+    expect(page.locator("article").last).to_contain_text("रूक्षो")
+    expect(page.locator("article").last).to_contain_text("Ah.1.1.011c")
     send("कफ के गुण समझाओ")
     expect(page.locator("article").last).to_contain_text("भारी")
     send("Pitta ke guna kya hain?")
@@ -177,6 +180,7 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             for width in (320, 390, 430, 1280):
+                app.WINDOW.clear()  # Independent browser scenarios
                 run(browser, f"http://127.0.0.1:{server.server_port}/", width, code)
         finally:
             release.set()

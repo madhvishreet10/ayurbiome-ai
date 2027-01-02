@@ -9,6 +9,7 @@ from conversation import (
 )
 from openai_provider import stream, generate
 import alpha_access
+import sanskrit_reader
 
 PERSONALITY = """You are AyurBiome, a warm, intellectually curious Ayurveda and science learning assistant.
 Answer naturally in the user's language, including Roman Hinglish. Adapt depth to the question.
@@ -99,6 +100,8 @@ def turn_hint(text):
 def exhibit_ids(text):
     keys = topics(text)
     ids = {i for i, key in enumerate(("vata", "pitta", "kapha", "dhatu", "mala")) if key in keys}
+    refs = {ref.lower() for ref in sanskrit_reader.REFERENCE.findall(text)}
+    ids.update(i for i, key in enumerate(sanskrit_reader.READINGS) if key.lower() in refs)
     return ids | {i for i, pattern in SCIENCE.items() if pattern.search(text)}
 
 
@@ -119,7 +122,7 @@ def context(q, history, exhibit):
         r"इसकी|उसकी|इससे|दोनों|इनमें|तुलना|in common", q, re.I
     )
     # Resolve short references from user turns only. Stop at an unrelated subject.
-    if (not ids and (FOLLOW.search(q) or SWITCH.search(q) or compare_back)) or (
+    if (not ids and (FOLLOW.search(q) or sanskrit_reader.QUOTE.search(q) or SWITCH.search(q) or compare_back)) or (
         len(ids) == 1 and compare_back
     ):
         for prev in prior:
@@ -306,6 +309,10 @@ def events(request, authorized, exhibit, language_ok, *, streaming=True):
             generated=False,
             sources=rows,
         )
+        return
+    excerpt = sanskrit_reader.reading(q, rows, lang, exhibit)
+    if excerpt is not None:
+        yield excerpt
         return
     if not authorized or not alpha_access.ready():
         yield safe_alternative(rows, lang, q, failed=False)

@@ -47,3 +47,33 @@ class LanguageTurns(unittest.TestCase):
 
     def test_subject_boundary(self):
         self.assertFalse(ask("Vata", "What is gravity?", "simpler")["sources"])
+
+    def test_original_followup(self):
+        r = ask("Compare Vata and Pitta", "मूल श्लोक दिखाओ")
+        self.assertFalse(r["generated"])
+        self.assertEqual(len(r["sources"]), 2)
+        self.assertIn("रूक्षो", r["answer"])
+        for row in r["sources"]:
+            self.assertIn(row["original_passage"], r["answer"])
+
+    def test_exact_locator(self):
+        for row in exhibit(range(5), 0):
+            r = ask(row["source_identifier"])
+            self.assertEqual(r["sources"][0]["source_id"], "S1")
+            self.assertIn(row["original_passage"], r["answer"])
+            self.assertIn("CC BY-SA", r["answer"])
+
+    def test_unverified_verse(self):
+        for q in ("Charaka Vata shloka", "Kapha verse 99", "Ah.1.1.999a", "MMP1 shloka"):
+            self.assertFalse(ask(q)["sources"])
+
+    def test_quality_glosses(self):
+        for topic, word, meanings in (
+            ("Vata", "rūkṣa", ("dry", "रूखा", "rookha")),
+            ("Pitta", "uṣṇa", ("hot", "गरम", "garam")),
+            ("Kapha", "guru", ("heavy", "भारी", "bhaari")),
+        ):
+            for question, meaning in zip(("English glossary", "शब्दार्थ", "Hinglish shabdarth"), meanings):
+                result = ask(topic, question)
+                self.assertIn(f"{word} — {meaning}", result["answer"])
+                self.assertEqual(len(result["sources"]), 1)

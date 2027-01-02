@@ -27,6 +27,18 @@ def run(folder):
     db = sqlite3.connect(
         (folder.resolve() / "library.sqlite").as_uri() + "?mode=ro", uri=True
     )
+    from alpha_server import DATA
+    for locator, passage in DATA["records"]:
+        hits = db.execute(
+            """SELECT p.text_content FROM library_section s
+               JOIN library_passage p USING(section_id)
+               JOIN library_document d ON d.document_id=p.document_id
+               WHERE s.source_locator=? AND d.rights_status='OPEN_ACCESS_REUSE_ALLOWED'
+               AND d.licence_name='CC BY-SA 3.0'""", (locator,)
+        ).fetchall()
+        if hits != [(locator + " " + passage,)]:
+            raise ValueError(f"Public excerpt mismatch at {locator}")
+    print("Five public Sanskrit excerpts matched the indexed edition")
     tested = 0
     try:
         for case in CASES:
