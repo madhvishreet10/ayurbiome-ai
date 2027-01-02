@@ -58,3 +58,22 @@ class Diagnostics(unittest.TestCase):
                         dict(verified=False, stage="connection", reason=reason),
                     )
                     self.assertFalse(budget.verified())
+
+    def test_failure_after_connect_is_redacted_setup_error(self):
+        url = "postgresql://role:private@host:5432/ayurbiome_alpha_usage"
+
+        def fail_setup(*, bootstrap, on_connected):
+            on_connected()
+            error = RuntimeError(url)
+            error.sqlstate = "25006"
+            raise error
+
+        with (
+            patch.dict(os.environ, {"RENDER": "true", "ALPHA_USAGE_DATABASE_URL": url}, clear=True),
+            patch.object(budget, "ledger", side_effect=fail_setup),
+        ):
+            self.assertEqual(
+                budget.check_alpha(),
+                dict(verified=False, stage="setup", reason="read_only"),
+            )
+            self.assertFalse(budget.verified())

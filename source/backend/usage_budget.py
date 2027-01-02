@@ -13,7 +13,7 @@ class BudgetBlocked(RuntimeError):
 
 
 @contextmanager
-def ledger(*, bootstrap=False):
+def ledger(*, bootstrap=False, on_connected=None):
     dsn = os.getenv("AI_USAGE_DATABASE_URL")
     path = os.getenv("AI_USAGE_SQLITE")
     if os.getenv("RENDER"):
@@ -31,6 +31,8 @@ def ledger(*, bootstrap=False):
             raise BudgetBlocked("Use an absolute ledger path")
         db = sqlite3.connect(path, timeout=5)
     try:
+        if on_connected is not None:
+            on_connected()
         with db:
             if os.getenv("RENDER"):
                 db.execute("SET LOCAL statement_timeout='4s'")
@@ -226,7 +228,12 @@ def check_alpha():
             return dict(verified=False, stage=stage, reason=reason or "invalid_url")
         stage = "connection"
         nonce = uuid4().int % 100000000
-        with ledger(bootstrap=True) as sql:
+        # Context entry also runs SQL before yielding the executor.
+        def connected():
+            nonlocal stage
+            stage = "setup"
+
+        with ledger(bootstrap=True, on_connected=connected) as sql:
             stage = "write"
             sql(
                 """INSERT INTO ayurbiome_ai_usage(request_id,day_utc,provider,prompt_bytes)
@@ -262,7 +269,7 @@ def check_alpha():
             stage = str(exc)
         elif getattr(exc, "sqlstate", None) == "42501":
             stage = "permissions"
-        if stage == "connection":
+        if stage in ("connection", "setup", "readback", "write") and not isinstance(exc, BudgetBlocked):
             return dict(verified=False, stage=stage, reason=_connection_reason(exc))
         return dict(verified=False, stage=stage)
 
@@ -279,6 +286,13 @@ def _connection_reason(exc):
         "42P01": "ledger_missing",
         "42703": "ledger_schema",
         "57P03": "server_unavailable",
+        "25006": "read_only",
+        "3F000": "schema_missing",
+        "26000": "prepared_statement",
+        "42P05": "prepared_statement",
+        "08006": "disconnected",
+        "08P01": "protocol_error",
+        "0A000": "unsupported_operation",
     }
     if state in codes:
         return codes[state]
@@ -328,10 +342,13 @@ def _connection_reason(exc):
                 "tls handshake",
             ),
         ),
+        ("login_policy", ("no pg_hba.conf entry", "not permitted to log in")),
+        ("pooler_unavailable", ("authentication query failed", "unable to connect to the database")),
+        ("tls", ("server does not support ssl", "ssl syscall error", "ssl negotiation")),
         ("timeout", ("timeout expired", "timed out", "connection timeout")),
         (
             "network",
-            ("network is unreachable", "no route to host", "connection refused"),
+            ("network is unreachable", "no route to host", "connection refused", "cannot assign requested address"),
         ),
         (
             "pooler_unavailable",
