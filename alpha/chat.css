@@ -91,3 +91,4 @@ article h3,dialog h2{font:600 22px system-ui}code,pre{background:#171717}
 .refs,dialog{background:#292929}dialog p{color:#bbb}dialog::backdrop,#shade{background:#0009}
 dialog textarea,input[type=password]{background:#212121}#clear{color:#ddd}
 .evidence{display:block;color:#9ddace;margin-bottom:6px;line-height:1.45}
+#prefs label{display:block;margin-top:14px}#prefs input[type=checkbox]{accent-color:#9ddace}#prefs textarea:disabled{opacity:.55}

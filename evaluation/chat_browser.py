@@ -34,11 +34,12 @@ def provider(prompt, *, instructions):
 
 
 def run(browser, url, width, code):
-    page = browser.new_page(
+    context = browser.new_context(
         viewport={"width": width, "height": 750},
         is_mobile=width < 600,
         has_touch=width < 600,
     )
+    page = context.new_page()
     page.set_default_timeout(4000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -83,6 +84,7 @@ def run(browser, url, width, code):
     expect(page.locator("#thread article")).to_have_count(0)
     page.click("#memory")
     page.check("#consent")
+    page.check("#rememberNote")
     page.fill("#note", "First year BAMS")
     page.click("#save")
     send("Vata")
@@ -117,15 +119,41 @@ def run(browser, url, width, code):
     page.click("#memory")
     page.uncheck("#consent")
     page.click("#save")
+    send("Kapha")
+    assert seen[-1]["preferences"] == "First year BAMS"
+    saved = page.evaluate("JSON.parse(localStorage.getItem('ayurbiome.study.v1'))")
+    assert saved["chats"] == [] and saved["consent"] is False
+    page.reload()
+    expect(page.locator("#thread article")).to_have_count(0)
+    page.click("#memory")
+    expect(page.locator("#note")).to_have_value("First year BAMS")
+    page.uncheck("#rememberNote")
+    page.click("#save")
     send("How would you design a blind study?")
     assert seen[-1]["unverified_history"] == [] and not seen[-1]["preferences"]
     expect(page.locator("#thread")).to_contain_text("GPT unavailable")
     assert not page.evaluate("localStorage.length")
     page.click("#session")
+    page.click("#account .close")
+    page.click("#memory")
+    page.check("#consent")
+    page.click("#save")
+    twin = page.context.new_page()
+    twin.goto(url)
+    expect(twin.locator("#memory")).to_have_text("Memory on")
+    twin.click("#memory")
+    twin.once("dialog", lambda dialog: dialog.accept())
+    twin.click("#clear")
+    expect(page.locator("#memory")).to_have_text("Memory off")
+    expect(page.locator("#thread article")).to_have_count(0)
+    twin.close()
+    send("Vata")
+    assert not page.evaluate("localStorage.length")
+    page.click("#session")
     page.click("#logout")
     expect(page.locator("#session")).to_have_text("Sign in")
     assert not errors, errors
-    page.close()
+    context.close()
     print(width, "passed · isolated provider fixture", flush=True)
 
 

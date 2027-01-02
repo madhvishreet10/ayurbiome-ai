@@ -29,20 +29,35 @@ function markdown(parent,text){
 }
 const KEY='ayurbiome.study.v1'
 let chats=[],active=null,busy=null,memory=false,note='',signed=false,enabled=false
+function readSettings(saved){
+ // Older versions bundled note consent with chat storage.
+ memory=saved?.consent===true&&Array.isArray(saved.chats)
+ const allowed=saved?.rememberNote===true||(memory&&saved.rememberNote===undefined)
+ note=allowed&&typeof saved.note==='string'?saved.note.slice(0,400):''
+}
 try{
  const saved=JSON.parse(localStorage.getItem(KEY))
- if(saved?.consent===true&&Array.isArray(saved.chats)){
-  chats=saved.chats.slice(0,15);memory=true;note=String(saved.note||'').slice(0,400)
- }
+ readSettings(saved)
+ if(memory)chats=saved.chats.slice(0,15)
 }catch{}
 window.addEventListener('storage',event=>{
- if(memory&&(event.key===KEY||event.key===null)&&!event.newValue){
-  memory=false;note='';$('note').value='';$('consent').checked=false;$('note').disabled=true;syncMemory()
- }
+ if(event.key!==KEY&&event.key!==null)return
+ const wasSaving=memory
+ let saved=null
+ try{saved=JSON.parse(localStorage.getItem(KEY))}catch{}
+ readSettings(saved)
+ // Never opt another tab into storing its temporary conversations.
+ memory=wasSaving&&memory
+ if(!saved&&wasSaving){chats=[];openChat(null)}
+ if($('prefs').open)$('prefs').close()
+ syncMemory()
 })
-function persist(){
+function persist(settings=false){
+ if(!settings&&!memory)return
  try{
-  if(memory)localStorage.setItem(KEY,JSON.stringify({consent:true,note,chats}))
+  if(memory||note)localStorage.setItem(KEY,JSON.stringify({
+   consent:memory,rememberNote:!!note,note,chats:memory?chats:[]
+  }))
   else localStorage.removeItem(KEY)
  }catch{alert('Browser storage unavailable. Changes could not be saved. Check site data in your browser.')}
 }
@@ -135,7 +150,7 @@ async function ask(input){
  const timer=setTimeout(()=>controller.abort(),55000)
  let result
  try{
-  const r=await post('/api/converse',{question:q,history,memory:memory?note:''},controller.signal,'application/x-ndjson')
+  const r=await post('/api/converse',{question:q,history,memory:note},controller.signal,'application/x-ndjson')
   if(!r.ok)throw Error(String(r.status))
   const reader=r.body.getReader(),decoder=new TextDecoder()
   let buf='',draft=''
@@ -168,17 +183,24 @@ $('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!ma
 for(const b of document.querySelectorAll('[data-q]'))b.onclick=()=>ask(b.dataset.q)
 for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.closest('dialog').close()
 function prefs(){
- menu(false);$('consent').checked=memory;$('note').value=note;$('note').disabled=!memory;$('prefs').showModal()
+ menu(false)
+ $('consent').checked=memory
+ $('rememberNote').checked=!!note
+ $('note').value=note
+ $('note').disabled=!note
+ $('prefs').showModal()
 }
 $('memory').onclick=$('settings').onclick=prefs
-$('consent').onchange=()=>{$('note').disabled=!$('consent').checked}
-function syncMemory(){$('memory').textContent=memory?'Memory on':'Memory off'}
+$('rememberNote').onchange=()=>{$('note').disabled=!$('rememberNote').checked}
+$('prefs').onclose=()=>{$('note').value=''}
+function syncMemory(){$('memory').textContent=memory||note?'Memory on':'Memory off'}
 $('save').onclick=()=>{
- memory=$('consent').checked;note=memory?$('note').value.trim():''
- $('note').value='';persist();syncMemory();$('prefs').close()
+ memory=$('consent').checked
+ note=$('rememberNote').checked?$('note').value.trim():''
+ persist(true);syncMemory();$('prefs').close()
 }
 function erase(){
- chats=[];memory=false;note='';$('note').value='';persist();syncMemory();openChat(null)
+ chats=[];memory=false;note='';$('note').value='';persist(true);syncMemory();openChat(null)
 }
 $('clear').onclick=()=>{if(confirm('Erase all chats and saved preferences from this browser?')){erase();$('prefs').close()}}
 async function refresh(){

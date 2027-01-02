@@ -42,10 +42,11 @@
 <dialog id="prefs"><button class="close" aria-label="Close">×</button><h2>Memory &amp; privacy</h2>
 <p>By default, closing or reloading this tab clears your chats. The server receives your question and up to eight recent messages. When enabled, GPT receives them too.</p>
 <label><input type="checkbox" id="consent"> Save up to 15 chats on this device</label>
-<p>Anyone using this browser profile can read saved chats and preferences. Turning memory off removes saved data and keeps the current session in this tab.</p>
+<p>Anyone using this browser profile can read saved data. Uncheck either option and save to remove that data. Current chats stay open in this tab.</p>
+<label><input type="checkbox" id="rememberNote"> Remember my learning preferences</label>
 <label for="note">What should I remember about how you learn?</label><textarea id="note" maxlength="400" placeholder="For example, explain concepts at first-year BAMS level."></textarea>
-<p>This optional note travels with each question when memory is on. Keep health information out.</p>
-<button id="save" class="solid">Save preferences</button><button id="clear">Erase all chats</button></dialog>
+<p>Your saved note travels with each question, even in new chats. Keep health information out.</p>
+<button id="save" class="solid">Save preferences</button><button id="clear">Erase chats and preferences</button></dialog>
 <dialog id="account"><button class="close" aria-label="Close">×</button><h2>Study Alpha access</h2><p id="state"></p>
 <form id="login"><label for="invite">Private invitation code</label><input type="password" id="invite" autocomplete="off" maxlength="256" required><button class="solid">Sign in</button></form>
 <button id="checkLedger" hidden>Check private ledger</button><p id="ledgerResult" role="status"></p>
