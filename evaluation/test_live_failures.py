@@ -73,3 +73,8 @@ class LiveFailures(unittest.TestCase):
             ["Dead cells can contribute DNA [ S1]. Unverified speculation."],
         )
         self.assertEqual(result["answer"], "Dead cells can contribute DNA [S1]")
+
+    def test_mixed_sources_need_both_categories(self):
+        result, _ = self.run_case("Vata and MMP1", ["Dry [S1]."])
+        self.assertFalse(result["generated"])
+        self.assertIn("biological link", result["answer"])

@@ -66,6 +66,14 @@ function sources(rows){
  const root=$('sources');root.replaceChildren();el('h2',root,'Sources')
  for(const r of rows){
   const s=el('section',root)
+  const kinds={
+   CLASSICAL_TEXT:'Classical text · Traditional description',
+   PROTEIN_ANNOTATION:'Protein annotation · Molecular function',
+   OBSERVATIONAL_METHODS:'Observational research · Methods',
+   REVIEW:'Research review',
+   JOURNAL_ARTICLE:'Journal article'
+  }
+  el('small',s,kinds[r.source_type] || 'Reference','evidence')
   el('strong',s,'['+r.source_id+'] '+r.source_name)
   el('p',s,r.source_identifier)
   if(r.original_passage)el('q',s,r.original_passage)
