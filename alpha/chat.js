@@ -216,6 +216,7 @@ async function refresh(){
  $('state').textContent=enabled?'GPT is enabled. Questions, recent messages and your optional note are shared with OpenAI.':signed?'Your session is authenticated. GPT generation is disabled.':status.invites?'Enter your private Alpha invitation.':'This preview is in public study mode. GPT and invitation access are disabled.'
  $('checkLedger').hidden=!signed
  $('login').hidden=signed||!status.invites;$('logout').hidden=!signed
+ $('question').placeholder=enabled?'Ask AyurBiome anything…':'Ask about the available study notes…'
  $('notice').textContent=enabled?'GPT may make mistakes · Avoid personal health details':'Study notes only · GPT off · Avoid personal health details'
 }
 $('session').onclick=()=>{$('account').showModal();refresh()}

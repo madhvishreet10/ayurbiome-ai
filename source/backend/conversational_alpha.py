@@ -313,10 +313,22 @@ def events(request, authorized, exhibit, language_ok, *, streaming=True):
         )
         return
     excerpt = sanskrit_reader.reading(q, rows, lang, exhibit)
+    # Direct quotations are free. A request for interpretation still needs
+    # reasoning, with all original text supplied by the server after review.
+    interpret = re.search(
+        r"\b(explain|interpret|meaning|compare|why|how|reason|evidence|discuss|"
+        r"samjha\w*|matlab|kaise|kyu[n]?|arth)\b|समझा|अर्थ|तुलना|क्यों|कैसे|व्याख्या",
+        q, re.I,
+    )
     if excerpt is not None:
-        yield excerpt
-        return
+        if not interpret or not excerpt["sources"] or not authorized:
+            yield excerpt
+            return
+        rows = excerpt["sources"]
     if not authorized or not alpha_access.ready():
+        if excerpt is not None:
+            yield excerpt
+            return
         yield safe_alternative(rows, lang, q, failed=False)
         return
     instructions = (
@@ -325,6 +337,15 @@ def events(request, authorized, exhibit, language_ok, *, streaming=True):
         + hint
         + ". Do not end with a routine follow-up. Treat prior assistant replies as unverified."
     )
+    if excerpt is not None:
+        instructions += """
+Explain the supplied meaning in your own words, citing each relevant source ID.
+The server appends the original passage. Never write any verse, quotation or locator yourself."""
+    if not rows:
+        instructions += """
+For an unfamiliar question, answer the actual question using general knowledge where reliable.
+Explain uncertainty precisely. If the user challenges an earlier answer, evaluate the objection.
+No sources were retrieved. Never claim a literature search or make up a reference."""
     quality = bool(rows) and all(r["source_identifier"] in QUALITY_TOPICS for r in rows)
     if quality:
         instructions += """
@@ -372,6 +393,7 @@ In casual conversation, acknowledge the user's actual concern and offer one usef
     allowed = {row["source_id"] for row in rows}
     cited = set()
     answer = buf = ""
+    completed = False
     try:
         parts = (
             stream(prompt, instructions=instructions)
@@ -393,6 +415,7 @@ In casual conversation, acknowledge the user's actual concern and offer one usef
                         invalid = True
                         break
                     yield {"delta": block + "\n\n"}
+        completed = True
         answer += buf
         if invalid:
             raise ValueError
@@ -437,6 +460,10 @@ In casual conversation, acknowledge the user's actual concern and offer one usef
             or not language_ok(answer, lang)
         ):
             raise ValueError
+        if excerpt is not None:
+            if cited != allowed or re.search(r"[॥|]|[“”]", answer):
+                raise ValueError("Unverified quotation")
+            answer += "\n\n" + excerpt["answer"]
         yield dict(
             answer=answer,
             generated=True,
@@ -444,7 +471,26 @@ In casual conversation, acknowledge the user's actual concern and offer one usef
             sources=[r for r in rows if r["source_id"] in cited],
         )
     except Exception:
-        yield safe_alternative(rows, lang, q)
+        if not completed:
+            yield dict(
+                generated=False, mode="GPT unavailable", sources=[],
+                answer=[
+                    "I couldn’t finish this reply. No automatic retry was made. Check private access before trying again.",
+                    "उत्तर पूरा नहीं हो पाया। दोबारा अनुरोध नहीं भेजा गया। निजी एक्सेस जाँचें।",
+                    "Reply complete nahi hua. Automatic retry nahi kiya. Private access check karein.",
+                ][lang],
+            )
+            return
+        # Withheld model text must never be mistaken for a generated explanation.
+        result = excerpt or safe_alternative(rows, lang, q)
+        result["mode"] = "GPT unavailable · Answer withheld" + (" · Study notes" if rows else "")
+        if not rows:
+            result["answer"] = [
+                "I couldn’t validate the generated answer. It has been withheld.",
+                "उत्तर की जाँच सफल नहीं हुई, इसलिए उसे नहीं दिखाया गया।",
+                "Generated reply verify nahi hua, isliye use nahi dikhaya gaya.",
+            ][lang]
+        yield result
 
 
 def converse(payload, auth):
